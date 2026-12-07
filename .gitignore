@@ -6,3 +6,6 @@ wiki-vault/
 
 # Local Edge Function secrets (supabase functions serve --env-file)
 supabase/functions/.env
+
+# Local guide for agents that use CoreEx over MCP; kept on the owner's machine
+docs/agents/coreex-mcp-guide.md
