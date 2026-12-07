@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import type { Photo } from "@/lib/resume/design";
 
 import { finishUpload, startUpload } from "../../../assets/actions";
-import { put } from "../../../assets/upload-files";
+import { put } from "@/components/items/upload-files";
 import { type ImageAsset, imageAssets } from "./actions";
 import { NumberField } from "./controls";
 import type { Action } from "./store";

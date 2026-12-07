@@ -5,12 +5,12 @@ import { Alert } from "@/components/alert";
 import { getApi } from "@/lib/api/server";
 import { pathTo } from "@/lib/folders";
 
-import { FolderPicker } from "../../../items/folder-picker";
-import { ItemFrame } from "../../../items/item-frame";
-import { ItemBacklinks, parseDepth } from "../../../items/item-sections";
-import { ItemMentions, parseMentions } from "../../../items/mentions";
-import { TagEditor } from "../../../items/tag-editor";
-import { RecordOpen } from "../../../search/record-open";
+import { FolderPicker } from "@/components/items/folder-picker";
+import { ItemFrame } from "@/components/items/item-frame";
+import { ItemBacklinks, parseDepth } from "@/components/items/item-sections";
+import { ItemMentions, parseMentions } from "@/components/items/mentions";
+import { TagEditor } from "@/components/items/tag-editor";
+import { RecordOpen } from "@/components/items/record-open";
 import { deleteApplication } from "../actions";
 import { EarlierNotice } from "../earlier-notice";
 import { ApplicationView } from "./application-view";

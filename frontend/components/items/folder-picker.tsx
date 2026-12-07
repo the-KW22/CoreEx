@@ -6,8 +6,8 @@ import { toast } from "sonner";
 import { recordAction } from "@/lib/chat/chat-context";
 import type { Folder } from "@/lib/folders";
 
-import { FolderSelect } from "../folders/folder-select";
-import { moveItemTo } from "./actions";
+import { FolderSelect } from "./folder-select";
+import { moveItemTo } from "@/app/(app)/items/actions";
 
 // Moves the Item as soon as another Folder is chosen.
 export function FolderPicker({ itemId, kind, title, folderId, folders }: { itemId: string; kind?: "NOTE" | "ASSET"; title?: string; folderId: string | null; folders: Folder[] }) {

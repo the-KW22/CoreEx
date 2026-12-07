@@ -16,7 +16,7 @@ import type { Proposal } from "@/lib/chat/proposals";
 
 import { answerProposals } from "../../chat/actions";
 import { AskChatIcon } from "../../chat/ask-chat";
-import { ItemFrame } from "../../items/item-frame";
+import { ItemFrame } from "@/components/items/item-frame";
 import {
   deleteNote,
   linkPreview,

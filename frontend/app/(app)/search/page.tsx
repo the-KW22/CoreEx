@@ -5,13 +5,13 @@ import { Alert } from "@/components/alert";
 import { PageGone, Pager } from "@/components/pager";
 import { Button } from "@/components/ui/button";
 import { AskChat } from "../chat/ask-chat";
-import { SearchTrail } from "../chat/page-context";
+import { SearchTrail } from "@/components/chat/page-context";
 import { getApi } from "@/lib/api/server";
 import { itemHref, parseType, TYPE_LOOK } from "@/lib/items";
 import { pageInfo } from "@/lib/pages";
 import { relativeTime } from "@/lib/time";
 
-import { FolderSelect } from "../folders/folder-select";
+import { FolderSelect } from "@/components/items/folder-select";
 
 const PAGE_SIZE = 20;
 

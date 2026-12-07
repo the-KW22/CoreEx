@@ -5,7 +5,7 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 
-import { linkMention } from "./actions";
+import { linkMention } from "@/app/(app)/items/actions";
 
 export function LinkItButton({ itemId, noteId, version, title }: { itemId: string; noteId: string; version: number; title: string }) {
   const [pending, start] = useTransition();

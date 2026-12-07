@@ -10,7 +10,7 @@ import type { TagColour } from "@/lib/tag-colour";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
-import { tagItem, untagItem } from "./actions";
+import { tagItem, untagItem } from "@/app/(app)/items/actions";
 
 type Tag = { id: string; name: string; colour?: TagColour | null };
 
