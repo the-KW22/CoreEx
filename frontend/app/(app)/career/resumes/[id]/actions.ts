@@ -24,7 +24,7 @@ export async function reviewResume(id: string, version: number) {
   const api = await getApi();
   const result = await api.POST("/api/resumes/{id}/reviews", { params: { path: { id } }, body: { version } }).catch(() => null);
   return result?.data ? { review: result.data, error: null } : { review: null, error: result?.response.status === 429
-    ? "You have used today's AI budget. It starts again at midnight UTC." : "Could not review this Resume. Save changes and try again." };
+    ? (result.error as { message?: string } | undefined)?.message ?? "You have used today's AI budget. It starts again at midnight UTC." : "Could not review this Resume. Save changes and try again." };
 }
 
 export async function decideReview(id: string, reviewId: string, ids: string[], accept: boolean): Promise<Loaded | null> {
@@ -40,7 +40,7 @@ export async function improveResumeText(id: string, field: string, version: numb
   const api = await getApi();
   const result = await api.POST("/api/resumes/{id}/improve", { params: { path: { id } }, body: { field, version } }).catch(() => null);
   return result?.data ? { suggestion: result.data, error: null } : { suggestion: null, error: result?.response.status === 429
-    ? "You have used today's AI budget. It starts again at midnight UTC." : result?.response.status === 409
+    ? (result.error as { message?: string } | undefined)?.message ?? "You have used today's AI budget. It starts again at midnight UTC." : result?.response.status === 409
       ? "The Resume changed. Reload and try again." : "Could not improve this text. Try again." };
 }
 

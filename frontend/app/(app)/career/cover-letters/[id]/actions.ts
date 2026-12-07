@@ -63,7 +63,8 @@ export async function makeLetterDraft(id: string, request: components["schemas"]
   const api = await getApi();
   const result = await api.POST("/api/cover-letters/{id}/drafts", { params: { path: { id } }, body: request }).catch(() => null);
   if (result?.data) return { status: "ok" as const, draft: result.data };
-  return { status: result?.response.status === 429 ? "budget" as const : result?.response.status === 409 ? "conflict" as const : "error" as const };
+  if (result?.response.status === 429) return { status: "refused" as const, message: (result.error as { message?: string } | undefined)?.message };
+  return { status: result?.response.status === 409 ? "conflict" as const : "error" as const };
 }
 
 export async function acceptLetterDraft(id: string, draftId: string, version: number): Promise<Outcome> {

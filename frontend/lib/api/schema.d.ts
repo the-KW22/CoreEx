@@ -1042,7 +1042,7 @@ export interface paths {
         put?: never;
         /**
          * Sends a message and streams the reply
-         * @description The reply streams as Server-Sent Events. `text` carries a piece of the answer ({text}), `tool` a tool the model is running ({name}), `done` ends the reply ({status}: COMPLETE or STOPPED, {sources}: the Items the turn used, and {webSources}: the web pages it retrieved), and `error` ends it with a failure ({code}, {message}); the failure is also stored on the message. Refusals come before the stream, as JSON: AI_OFF (503), AI_BUDGET_SPENT (429), CHAT_BUSY (409), NOT_FOUND (404).
+         * @description The reply streams as Server-Sent Events. `text` carries a piece of the answer ({text}), `tool` a tool the model is running ({name}), `done` ends the reply ({status}: COMPLETE or STOPPED, {sources}: the Items the turn used, and {webSources}: the web pages it retrieved), and `error` ends it with a failure ({code}, {message}); the failure is also stored on the message. Refusals come before the stream, as JSON: AI_OFF (503), AI_BUDGET_SPENT (429), AI_BUSY (429), CHAT_BUSY (409), NOT_FOUND (404).
          */
         post: operations["send"];
         delete?: never;
@@ -1062,7 +1062,7 @@ export interface paths {
         put?: never;
         /**
          * Answers the model's question and streams the rest of the reply
-         * @description The reply streams as Server-Sent Events. `text` carries a piece of the answer ({text}), `tool` a tool the model is running ({name}), `done` ends the reply ({status}: COMPLETE or STOPPED, {sources}: the Items the turn used, and {webSources}: the web pages it retrieved), and `error` ends it with a failure ({code}, {message}); the failure is also stored on the message. Refusals come before the stream, as JSON: AI_OFF (503), AI_BUDGET_SPENT (429), CHAT_BUSY (409), NOT_FOUND (404).
+         * @description The reply streams as Server-Sent Events. `text` carries a piece of the answer ({text}), `tool` a tool the model is running ({name}), `done` ends the reply ({status}: COMPLETE or STOPPED, {sources}: the Items the turn used, and {webSources}: the web pages it retrieved), and `error` ends it with a failure ({code}, {message}); the failure is also stored on the message. Refusals come before the stream, as JSON: AI_OFF (503), AI_BUDGET_SPENT (429), AI_BUSY (429), CHAT_BUSY (409), NOT_FOUND (404).
          */
         post: operations["answer"];
         delete?: never;
@@ -7820,7 +7820,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description Code AI_BUDGET_SPENT: today's AI budget is used up */
+            /** @description Code AI_BUDGET_SPENT: today's AI budget is used up, or AI_BUSY: two AI actions are already running */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -8890,7 +8890,7 @@ export interface operations {
                     "*/*": components["schemas"]["DuplicatePostingResponse"];
                 };
             };
-            /** @description Code AI_BUDGET_SPENT: today's AI budget is used up */
+            /** @description Code AI_BUDGET_SPENT: today's AI budget is used up, or AI_BUSY: two AI actions are already running */
             429: {
                 headers: {
                     [name: string]: unknown;

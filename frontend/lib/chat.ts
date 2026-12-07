@@ -47,8 +47,8 @@ export function failureNotice(code: string | null | undefined, message?: string)
   }
 }
 
-// Every failure but a busy Chat gets a link to Search: waiting for a reply to finish is the only thing that helps there.
-export const offersSearch = (code: string | null | undefined) => code !== "CHAT_BUSY";
+// Every failure but a busy one gets a link to Search: waiting for a reply to finish is the only thing that helps there.
+export const offersSearch = (code: string | null | undefined) => code !== "CHAT_BUSY" && code !== "AI_BUSY";
 
 // A source opens its Item; a Note found under a heading opens at that heading.
 export const sourceHref = (s: Source) => (s.type === "NOTE" && s.heading ? `${itemHref(s)}?heading=${encodeURIComponent(s.heading)}` : itemHref(s));
