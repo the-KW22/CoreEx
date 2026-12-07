@@ -1,4 +1,4 @@
-package com.coreex.career;
+package com.coreex.career.email;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -12,11 +12,16 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.coreex.career.CareerService;
+import com.coreex.career.ChangeStates;
+import com.coreex.career.offer.OfferService;
+import com.coreex.career.offer.OfferTerms;
 import com.coreex.applications.Application.CloseReason;
 import com.coreex.applications.Application.Stage;
 import com.coreex.applications.ApplicationService;
 import com.coreex.applications.ApplicationService.Snapshot;
 import com.coreex.career.CareerResults.Change;
+import com.coreex.career.CareerResults.State;
 import com.coreex.common.ApiException;
 
 import tools.jackson.databind.json.JsonMapper;
@@ -26,14 +31,10 @@ import tools.jackson.databind.json.JsonMapper;
  * through the Application's own rules, and its exact before and after are kept, so Undo can put the old state back.
  */
 @Service
-public class ReplyService {
+public class ReplyService implements ChangeStates {
 
 	/** The follow-up reminder of an Application, before a change or after it. */
 	public record Reminder(LocalDate on, LocalTime time) {
-	}
-
-	/** Where a change of a reply stands (PROPOSED, APPLIED or UNDONE) and whether Undo is allowed now. */
-	public record State(String state, boolean canUndo) {
 	}
 
 	private record Applied(String kind, String before, int resultingVersion, UUID offerId) {
@@ -222,6 +223,7 @@ public class ReplyService {
 	}
 
 	/** The state of each change of the listed replies, by index. A change with no record is still proposed. */
+	@Override
 	public Map<UUID, Map<Integer, State>> states(UUID owner, List<UUID> resultIds) {
 		var out = new HashMap<UUID, Map<Integer, State>>();
 		if (resultIds.isEmpty()) {

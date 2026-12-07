@@ -1,4 +1,4 @@
-package com.coreex.career;
+package com.coreex.career.today;
 
 import java.time.Clock;
 import java.time.DateTimeException;
@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.coreex.career.offer.OfferService;
 import com.coreex.applications.ApplicationService;
 import com.coreex.identity.CurrentUserInterceptor;
 import com.coreex.identity.User;

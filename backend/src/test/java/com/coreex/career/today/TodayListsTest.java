@@ -1,4 +1,4 @@
-package com.coreex.career;
+package com.coreex.career.today;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -15,9 +15,9 @@ import org.junit.jupiter.api.Test;
 import com.coreex.applications.Application;
 import com.coreex.applications.Application.Stage;
 import com.coreex.applications.Application.TimelineEntry;
-import com.coreex.career.TodayLists.Entry;
-import com.coreex.career.TodayLists.Kind;
-import com.coreex.career.TodayLists.OfferDeadline;
+import com.coreex.career.today.TodayLists.Entry;
+import com.coreex.career.today.TodayLists.Kind;
+import com.coreex.career.offer.OfferService.OfferDeadline;
 
 /** The Today lists, with the clock and the timezone passed in. */
 class TodayListsTest {

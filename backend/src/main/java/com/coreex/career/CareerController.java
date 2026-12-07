@@ -32,7 +32,7 @@ import jakarta.validation.constraints.Size;
 /** An Application's Career workspace: its AI results (the Library) and the Fit check. */
 @RestController
 @RequestMapping("/api/applications/{id}/career")
-class CareerController {
+public class CareerController {
 
 	record EvidenceResponse(@Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID id,
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "FACT, STORY or RESUME") String kind,
@@ -59,7 +59,7 @@ class CareerController {
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<RequirementResponse> requirements) {
 	}
 
-	record ResultResponse(@Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID id,
+	public record ResultResponse(@Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID id,
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "FIT, DRAFT, TIGHTEN, PREP, PRACTICE, DEBRIEF, EMAIL, FOLLOW_UP or THANK_YOU") String kind,
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "The posting, Knowledge or documents changed since it was made") boolean outOfDate,
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) Instant createdAt,
@@ -139,14 +139,14 @@ class CareerController {
 
 	private final CareerService career;
 
-	private final ReplyService replies;
+	private final ChangeStates replies;
 
-	CareerController(CareerService career, ReplyService replies) {
+	CareerController(CareerService career, ChangeStates replies) {
 		this.career = career;
 		this.replies = replies;
 	}
 
-	private ResultResponse respond(Stored stored, Map<UUID, CareerResults.Evidence> evidence, Map<Integer, ReplyService.State> states) {
+	private ResultResponse respond(Stored stored, Map<UUID, CareerResults.Evidence> evidence, Map<Integer, CareerResults.State> states) {
 		FitResponse fit = null;
 		if (stored.fit() != null) {
 			var pts = CareerResults.points(stored.fit().requirements());
@@ -175,7 +175,7 @@ class CareerController {
 	}
 
 	/** Each change with its state: PROPOSED until it is applied, then APPLIED, and UNDONE once it is undone. */
-	private static List<ChangeResponse> changes(List<CareerResults.Change> changes, Map<Integer, ReplyService.State> states) {
+	private static List<ChangeResponse> changes(List<CareerResults.Change> changes, Map<Integer, CareerResults.State> states) {
 		var out = new ArrayList<ChangeResponse>();
 		for (int i = 0; i < changes.size(); i++) {
 			var state = states.get(i);
@@ -188,7 +188,7 @@ class CareerController {
 		return ids.stream().filter(known::containsKey).map(id -> new EvidenceResponse(id, known.get(id).kind(), known.get(id).label())).toList();
 	}
 
-	List<ResultResponse> respond(UUID owner, List<Stored> stored) {
+	public List<ResultResponse> respond(UUID owner, List<Stored> stored) {
 		var ids = new LinkedHashSet<UUID>();
 		stored.forEach(s -> {
 			if (s.fit() != null) s.fit().requirements().forEach(r -> ids.addAll(r.evidence()));

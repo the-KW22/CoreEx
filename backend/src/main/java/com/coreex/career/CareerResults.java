@@ -176,7 +176,11 @@ public final class CareerResults {
 	}
 
 	/** One form question of an Application, with the answer so far. */
-	record Question(UUID id, String text, String limitUnit, Integer limitValue, String answer, int version) {
+	public record Question(UUID id, String text, String limitUnit, Integer limitValue, String answer, int version) {
+	}
+
+	/** Where one proposed change of a reply stands. */
+	public record State(String state, boolean canUndo) {
 	}
 
 	public record Evidence(UUID id, String kind, String label) {

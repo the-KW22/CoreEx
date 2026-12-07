@@ -1,4 +1,4 @@
-package com.coreex.career;
+package com.coreex.career.offer;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -24,7 +24,7 @@ public record OfferTerms(BigDecimal basePay, String currency, String payPeriod, 
 	}
 
 	/** The terms a reply's change proposes: a term is set only when the change gives it, the rest are unknown. */
-	static OfferTerms fromMap(Map<String, Object> v) {
+	public static OfferTerms fromMap(Map<String, Object> v) {
 		return new OfferTerms(v.get("basePay") == null ? null : new BigDecimal((String) v.get("basePay")), (String) v.get("currency"),
 				(String) v.get("payPeriod"), (String) v.get("bonus"), (String) v.get("equity"), (String) v.get("benefits"),
 				v.get("startDate") == null ? null : LocalDate.parse((String) v.get("startDate")), (String) v.get("place"),
@@ -33,7 +33,7 @@ public record OfferTerms(BigDecimal basePay, String currency, String payPeriod, 
 	}
 
 	/** These terms with every term the other one sets: how a change edits an existing Offer, keeping the rest. */
-	OfferTerms overlaid(OfferTerms other) {
+	public OfferTerms overlaid(OfferTerms other) {
 		return new OfferTerms(pick(other.basePay, basePay), pick(other.currency, currency), pick(other.payPeriod, payPeriod),
 				pick(other.bonus, bonus), pick(other.equity, equity), pick(other.benefits, benefits), pick(other.startDate, startDate),
 				pick(other.place, place), pick(other.officeDays, officeDays), pick(other.respondBy, respondBy));

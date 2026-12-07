@@ -1,4 +1,4 @@
-package com.coreex.career;
+package com.coreex.career.offer;
 
 import java.util.ArrayList;
 import java.util.List;

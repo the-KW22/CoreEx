@@ -1,4 +1,4 @@
-package com.coreex.career;
+package com.coreex.career.apply;
 
 import java.util.HashSet;
 import java.util.Locale;

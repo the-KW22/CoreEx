@@ -1,4 +1,4 @@
-package com.coreex.career;
+package com.coreex.career.today;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -10,6 +10,7 @@ import java.util.Locale;
 import java.util.UUID;
 import java.util.stream.Stream;
 
+import com.coreex.career.offer.OfferService;
 import com.coreex.applications.Application;
 import com.coreex.applications.Application.Stage;
 import com.coreex.applications.Application.TimelineEntry;
@@ -25,9 +26,6 @@ public final class TodayLists {
 	/** {@code at} is when it is due or happens; {@code interviewSeq} is set only for an interview entry. */
 	public record Entry(UUID applicationId, String title, Kind kind, String label, Instant at, Integer interviewSeq,
 			boolean withinDay) {
-	}
-
-	public record OfferDeadline(UUID applicationId, LocalDate respondBy) {
 	}
 
 	public record Today(List<Entry> needsYou, List<Entry> comingUp) {
@@ -46,7 +44,7 @@ public final class TodayLists {
 	private TodayLists() {
 	}
 
-	public static Today of(List<Application> applications, List<OfferDeadline> deadlines, Instant now, ZoneId zone) {
+	public static Today of(List<Application> applications, List<OfferService.OfferDeadline> deadlines, Instant now, ZoneId zone) {
 		var open = applications.stream().filter(a -> a.stage() != Stage.CLOSED).toList();
 
 		var needsYou = open.stream().map(a -> new Due(a, NextStep.of(a, now, zone))).filter(d -> d.next().due())

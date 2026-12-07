@@ -1,4 +1,4 @@
-package com.coreex.career;
+package com.coreex.career.offer;
 
 import java.math.BigDecimal;
 import java.sql.ResultSet;
@@ -15,7 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.coreex.applications.ApplicationService;
-import com.coreex.career.OfferChecks.Check;
+import com.coreex.career.offer.OfferChecks.Check;
 import com.coreex.common.ApiException;
 import com.coreex.knowledge.KnowledgeRepository.PreferencesRow;
 import com.coreex.knowledge.KnowledgeService;
@@ -23,6 +23,9 @@ import com.coreex.knowledge.KnowledgeService;
 /** The Offers of an Application. Every read is scoped to the User and hides Offers whose Application is in the Trash. */
 @Service
 public class OfferService {
+
+	public record OfferDeadline(UUID applicationId, LocalDate respondBy) {
+	}
 
 	public record Offer(UUID id, UUID applicationId, OfferTerms terms, int version, Instant updatedAt, List<Check> checks) {
 	}
@@ -93,10 +96,10 @@ public class OfferService {
 	}
 
 	/** The respond-by dates of the User's Offers, for Today. */
-	public List<TodayLists.OfferDeadline> deadlines(UUID owner) {
+	public List<OfferDeadline> deadlines(UUID owner) {
 		return jdbc.sql("select o.item_id, o.respond_by from offers o join items i on i.id = o.item_id"
 				+ " where o.owner_id = :owner and o.respond_by is not null and i.deleted_at is null")
-				.param("owner", owner).query((rs, n) -> new TodayLists.OfferDeadline(rs.getObject("item_id", UUID.class),
+				.param("owner", owner).query((rs, n) -> new OfferDeadline(rs.getObject("item_id", UUID.class),
 						rs.getObject("respond_by", LocalDate.class)))
 				.list();
 	}

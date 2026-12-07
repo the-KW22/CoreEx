@@ -26,7 +26,7 @@ import org.springframework.stereotype.Service;
 
 import com.coreex.applications.ApplicationService;
 import com.coreex.career.CareerService;
-import com.coreex.career.OfferService;
+import com.coreex.career.offer.OfferService;
 import com.coreex.common.ApiException;
 import com.coreex.export.ExportRepository.Row;
 import com.coreex.folders.Folder;

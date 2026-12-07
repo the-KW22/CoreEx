@@ -1,4 +1,4 @@
-package com.coreex.career;
+package com.coreex.career.offer;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -19,8 +19,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.coreex.career.OfferChecks.Check;
-import com.coreex.career.OfferService.Offer;
+import com.coreex.career.offer.OfferChecks.Check;
+import com.coreex.career.offer.OfferService.Offer;
 import com.coreex.common.ApiException;
 import com.coreex.identity.CurrentUserInterceptor;
 import com.coreex.identity.User;

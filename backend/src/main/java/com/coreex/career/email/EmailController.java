@@ -1,4 +1,4 @@
-package com.coreex.career;
+package com.coreex.career.email;
 
 import java.util.List;
 import java.util.UUID;
@@ -13,6 +13,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.coreex.career.CareerController;
+import com.coreex.career.CareerService;
 import com.coreex.career.CareerController.ResultResponse;
 import com.coreex.common.ApiException;
 import com.coreex.identity.CurrentUserInterceptor;

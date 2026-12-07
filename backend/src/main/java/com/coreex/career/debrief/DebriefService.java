@@ -1,4 +1,4 @@
-package com.coreex.career;
+package com.coreex.career.debrief;
 
 import java.time.Instant;
 import java.time.OffsetDateTime;
@@ -11,6 +11,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 
+import com.coreex.career.CareerEvidence;
 import com.coreex.applications.ApplicationService;
 import com.coreex.common.ApiException;
 

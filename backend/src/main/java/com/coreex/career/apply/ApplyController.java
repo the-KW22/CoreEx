@@ -1,4 +1,4 @@
-package com.coreex.career;
+package com.coreex.career.apply;
 
 import java.time.Instant;
 import java.util.List;
@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.coreex.career.ApplyService.Scope;
+import com.coreex.career.apply.ApplyService.Scope;
 import com.coreex.career.CareerResults.Question;
 import com.coreex.identity.CurrentUserInterceptor;
 import com.coreex.identity.User;

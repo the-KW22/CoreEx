@@ -1,4 +1,4 @@
-package com.coreex.career;
+package com.coreex.career.debrief;
 
 import java.time.Instant;
 import java.util.List;
@@ -12,8 +12,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.coreex.career.DebriefService.Asked;
-import com.coreex.career.DebriefService.Debrief;
+import com.coreex.career.debrief.DebriefService.Asked;
+import com.coreex.career.debrief.DebriefService.Debrief;
 import com.coreex.identity.CurrentUserInterceptor;
 import com.coreex.identity.User;
 

@@ -1,4 +1,4 @@
-package com.coreex.career;
+package com.coreex.career.debrief;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

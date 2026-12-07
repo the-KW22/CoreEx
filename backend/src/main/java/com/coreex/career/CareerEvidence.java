@@ -28,7 +28,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 /** Reads what a Career task sends to the model. Every query carries the owner id. */
 @Component
-class CareerEvidence {
+public class CareerEvidence {
 
 	// shortcut: at most this many Facts and Stories go into a prompt, upgrade to choosing the relevant ones when a User holds more.
 	private static final int MAX_FACTS = 300;
@@ -180,12 +180,12 @@ class CareerEvidence {
 	}
 
 	/** The INTERVIEW entry of the timeline with this seq; 404 when there is none. */
-	static TimelineEntry interview(Application application, Integer seq) {
+	public static TimelineEntry interview(Application application, Integer seq) {
 		return application.timeline().stream().filter(e -> e.type().equals("INTERVIEW") && seq != null && e.seq() == seq).findFirst()
 				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Interview not found."));
 	}
 
-	Question question(UUID owner, UUID applicationId, UUID id) {
+	public Question question(UUID owner, UUID applicationId, UUID id) {
 		if (id == null) throw new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Question not found.");
 		return jdbc.sql("""
 				select q.id, q.question, q.limit_unit, q.limit_value, q.answer, q.version from application_questions q
