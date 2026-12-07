@@ -1,4 +1,4 @@
-package com.coreex.applications;
+package com.coreex.applications.posting;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

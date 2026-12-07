@@ -25,6 +25,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.coreex.applications.posting.PostingFiller;
+import com.coreex.applications.posting.PostingFetcher;
+import com.coreex.applications.posting.PostingParser;
 import com.coreex.career.CareerService;
 import com.coreex.applications.Application.CloseReason;
 import com.coreex.applications.Application.EntryType;

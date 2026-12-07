@@ -1,4 +1,4 @@
-package com.coreex.applications;
+package com.coreex.applications.posting;
 
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -13,7 +13,7 @@ import java.util.Set;
  * Empty when the text is not an http or https address. A parameter this does not know is dropped too, which can only
  * make two postings look alike if their only difference is such a parameter; the list below is what job sites use.
  */
-final class CanonicalUrl {
+public final class CanonicalUrl {
 
 	private static final Set<String> JOB_ID_PARAMETERS = Set.of("id", "jobid", "job_id", "jid", "gh_jid", "jk", "jobkey",
 			"currentjobid", "jobreqid", "reqid", "req_id", "requisitionid", "requisition_id", "postingid", "posting_id",
@@ -22,7 +22,7 @@ final class CanonicalUrl {
 	private CanonicalUrl() {
 	}
 
-	static String of(String text) {
+	public static String of(String text) {
 		if (text == null || text.isBlank()) {
 			return "";
 		}

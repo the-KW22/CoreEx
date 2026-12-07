@@ -13,6 +13,7 @@ import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
+import com.coreex.applications.posting.CanonicalUrl;
 import com.coreex.applications.Application.CloseReason;
 import com.coreex.applications.Application.Stage;
 import com.coreex.applications.Application.TimelineEntry;
