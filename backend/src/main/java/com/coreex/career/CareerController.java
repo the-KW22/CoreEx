@@ -17,8 +17,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.coreex.career.CareerService.Stored;
-import com.coreex.career.CareerService.Verdict;
+import com.coreex.career.CareerResults.Stored;
+import com.coreex.career.CareerResults.Verdict;
 import com.coreex.identity.CurrentUserInterceptor;
 import com.coreex.identity.User;
 
@@ -32,7 +32,7 @@ import jakarta.validation.constraints.Size;
 /** An Application's Career workspace: its AI results (the Library) and the Fit check. */
 @RestController
 @RequestMapping("/api/applications/{id}/career")
-class CareerController {
+public class CareerController {
 
 	record EvidenceResponse(@Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID id,
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "FACT, STORY or RESUME") String kind,
@@ -43,8 +43,8 @@ class CareerController {
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) Verdict verdict,
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) String note,
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "What shows it; a forgotten or switched-off Fact is left out") List<EvidenceResponse> evidence,
-			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, nullable = true, description = "MUST, NICE or GATE; empty in a result made before kinds existed") CareerService.Kind kind,
-			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, nullable = true, description = "What to do about a gap: NONE, FRAME, CLOSE or DO_NOT_CLAIM") CareerService.Plan plan,
+			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, nullable = true, description = "MUST, NICE or GATE; empty in a result made before kinds existed") CareerResults.Kind kind,
+			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, nullable = true, description = "What to do about a gap: NONE, FRAME, CLOSE or DO_NOT_CLAIM") CareerResults.Plan plan,
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "One short line on the plan; empty when there is none") String planNote,
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "A question for the User on a GATE the evidence does not show; empty otherwise") String confirm) {
 	}
@@ -59,7 +59,7 @@ class CareerController {
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<RequirementResponse> requirements) {
 	}
 
-	record ResultResponse(@Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID id,
+	public record ResultResponse(@Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID id,
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "FIT, DRAFT, TIGHTEN, PREP, PRACTICE, DEBRIEF, EMAIL, FOLLOW_UP or THANK_YOU") String kind,
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "The posting, Knowledge or documents changed since it was made") boolean outOfDate,
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) Instant createdAt,
@@ -103,7 +103,7 @@ class CareerController {
 	}
 
 	record ChangeResponse(@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "Its place in the reply's changes; apply and undo name it") int index,
-			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) CareerService.Change change,
+			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) CareerResults.Change change,
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "PROPOSED, APPLIED or UNDONE") String state,
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "True when this applied change can be undone now") boolean canUndo) {
 	}
@@ -139,17 +139,17 @@ class CareerController {
 
 	private final CareerService career;
 
-	private final ReplyService replies;
+	private final ChangeStates replies;
 
-	CareerController(CareerService career, ReplyService replies) {
+	CareerController(CareerService career, ChangeStates replies) {
 		this.career = career;
 		this.replies = replies;
 	}
 
-	private ResultResponse respond(Stored stored, Map<UUID, CareerService.Evidence> evidence, Map<Integer, ReplyService.State> states) {
+	private ResultResponse respond(Stored stored, Map<UUID, CareerResults.Evidence> evidence, Map<Integer, CareerResults.State> states) {
 		FitResponse fit = null;
 		if (stored.fit() != null) {
-			var pts = CareerService.points(stored.fit().requirements());
+			var pts = CareerResults.points(stored.fit().requirements());
 			fit = new FitResponse(stored.fit().score(), pts[1] == 0 ? null : pts[0] / 2.0, pts[1] == 0 ? null : pts[1] / 2,
 					stored.fit().question(), stored.fit().priorities(), stored.fit().keywords(), stored.fit().source(),
 					stored.fit().requirements().stream().map(r -> new RequirementResponse(r.requirement(), r.verdict(), r.note(),
@@ -175,7 +175,7 @@ class CareerController {
 	}
 
 	/** Each change with its state: PROPOSED until it is applied, then APPLIED, and UNDONE once it is undone. */
-	private static List<ChangeResponse> changes(List<CareerService.Change> changes, Map<Integer, ReplyService.State> states) {
+	private static List<ChangeResponse> changes(List<CareerResults.Change> changes, Map<Integer, CareerResults.State> states) {
 		var out = new ArrayList<ChangeResponse>();
 		for (int i = 0; i < changes.size(); i++) {
 			var state = states.get(i);
@@ -184,11 +184,11 @@ class CareerController {
 		return out;
 	}
 
-	private static List<EvidenceResponse> evidence(List<UUID> ids, Map<UUID, CareerService.Evidence> known) {
+	private static List<EvidenceResponse> evidence(List<UUID> ids, Map<UUID, CareerResults.Evidence> known) {
 		return ids.stream().filter(known::containsKey).map(id -> new EvidenceResponse(id, known.get(id).kind(), known.get(id).label())).toList();
 	}
 
-	List<ResultResponse> respond(UUID owner, List<Stored> stored) {
+	public List<ResultResponse> respond(UUID owner, List<Stored> stored) {
 		var ids = new LinkedHashSet<UUID>();
 		stored.forEach(s -> {
 			if (s.fit() != null) s.fit().requirements().forEach(r -> ids.addAll(r.evidence()));
