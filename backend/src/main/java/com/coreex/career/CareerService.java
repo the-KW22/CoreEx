@@ -31,6 +31,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import com.coreex.ai.AiService;
 import com.coreex.applications.Application;
 import com.coreex.applications.Application.Stage;
+import com.coreex.applications.MatchScores;
 import com.coreex.applications.Application.TimelineEntry;
 import com.coreex.applications.ApplicationService;
 import com.coreex.common.ApiException;
@@ -44,7 +45,7 @@ import tools.jackson.databind.json.JsonMapper;
  * result is stored only if its inputs are unchanged since the call began. "Out of date" is a fingerprint compare.
  */
 @Service
-public class CareerService {
+public class CareerService implements MatchScores {
 
 	// shortcut: at most this many Facts and Stories go into a prompt, upgrade to choosing the relevant ones when a User holds more.
 	private static final int MAX_FACTS = 300;
@@ -1140,6 +1141,7 @@ public class CareerService {
 	}
 
 	/** The latest Fit score of each listed Application that has one, for the List. */
+	@Override
 	public Map<UUID, Integer> matchScores(UUID owner, List<UUID> applicationIds) {
 		var scores = new LinkedHashMap<UUID, Integer>();
 		if (applicationIds.isEmpty()) return scores;

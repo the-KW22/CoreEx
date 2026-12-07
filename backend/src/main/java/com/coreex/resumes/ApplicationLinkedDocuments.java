@@ -1,4 +1,4 @@
-package com.coreex.applications;
+package com.coreex.resumes;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -13,18 +13,14 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.coreex.applications.SentDocuments;
 import com.coreex.common.ApiException;
-import com.coreex.resumes.CoverLetterService;
-import com.coreex.resumes.Resume;
-import com.coreex.resumes.ResumeCheckScore;
-import com.coreex.resumes.ResumeKind;
-import com.coreex.resumes.ResumeService;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import tools.jackson.databind.json.JsonMapper;
 
 @Service
-class ApplicationLinkedDocuments {
+class ApplicationLinkedDocuments implements SentDocuments {
 
 	enum Kind { RESUME, COVER_LETTER }
 
@@ -143,8 +139,8 @@ class ApplicationLinkedDocuments {
 		return list(owner, app);
 	}
 
-	/** Called after a successful Applied transition inside its transaction. */
-	void snapshot(UUID owner, UUID app) {
+	@Override
+	public void snapshot(UUID owner, UUID app) {
 		for (var link : list(owner, app)) {
 			if (link.sentAt() != null || link.itemId() == null) continue;
 			var table = link.kind() == Kind.RESUME ? "resume_contents" : "cover_letter_contents";

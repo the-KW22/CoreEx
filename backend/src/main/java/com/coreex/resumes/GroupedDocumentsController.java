@@ -1,4 +1,4 @@
-package com.coreex.applications;
+package com.coreex.resumes;
 
 import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;

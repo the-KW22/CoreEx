@@ -36,7 +36,6 @@ import com.coreex.applications.ApplicationResponses.ApplicationResponse;
 import com.coreex.applications.posting.PostingFetcher;
 import com.coreex.applications.posting.PostingFiller;
 import com.coreex.applications.posting.PostingParser;
-import com.coreex.career.CareerService;
 import com.coreex.common.ErrorBody;
 import com.coreex.identity.CurrentUserInterceptor;
 import com.coreex.identity.User;
@@ -148,16 +147,16 @@ class ApplicationController {
 
 	private final PostingFiller filler;
 
-	private final CareerService career;
+	private final MatchScores matchScores;
 
 	ApplicationController(ApplicationService applications, ApplicationResponses responses, TagService tags,
-			PostingFetcher postings, PostingFiller filler, CareerService career) {
+			PostingFetcher postings, PostingFiller filler, MatchScores matchScores) {
 		this.applications = applications;
 		this.responses = responses;
 		this.tags = tags;
 		this.postings = postings;
 		this.filler = filler;
-		this.career = career;
+		this.matchScores = matchScores;
 	}
 
 	@PostMapping(consumes = JSON)
@@ -243,7 +242,7 @@ class ApplicationController {
 		var chips = new LinkedHashMap<UUID, List<ApplicationTag>>();
 		tagged.forEach((id, list) -> chips.put(id, list.stream().map(t -> new ApplicationTag(t.id(), t.name(), t.colour())).toList()));
 		return new ApplicationPage(listed.items().stream().map(responses::respond).toList(), listed.total(), chips,
-				career.matchScores(user.id(), listed.items().stream().map(Application::id).toList()));
+				matchScores.matchScores(user.id(), listed.items().stream().map(Application::id).toList()));
 	}
 
 	@GetMapping("/{id}")
