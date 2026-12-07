@@ -1,12 +1,9 @@
 "use client";
 
-import { autocompletion, completionStatus, startCompletion } from "@codemirror/autocomplete";
-import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
-import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
+import { startCompletion } from "@codemirror/autocomplete";
 import { EditorState, type StateCommand, Transaction } from "@codemirror/state";
-import { EditorView, keymap } from "@codemirror/view";
-import { FileTextIcon, ImageIcon, MinimizeIcon, TriangleAlertIcon } from "lucide-react";
-import Link from "next/link";
+import { EditorView } from "@codemirror/view";
+import { MinimizeIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -14,78 +11,37 @@ import { Button } from "@/components/ui/button";
 import { MAX_SELECTION, recordAction, setOpenItem, setSelection } from "@/lib/chat/chat-context";
 import type { Proposal } from "@/lib/chat/proposals";
 
-import { answerProposals } from "../../chat/actions";
 import { AskChatIcon } from "../../chat/ask-chat";
 import { ItemFrame } from "@/components/items/item-frame";
 import {
   deleteNote,
-  linkPreview,
   type LoadedNote,
   keepCopyAndLoad,
-  noteIfNewer,
   resolveLinks,
   restoreVersion,
   saveNote,
-  suggestLinks,
 } from "../actions";
 import { smallestEdit } from "./edit";
-import { activeFormats, toggleInline } from "./format";
+import { activeFormats } from "./format";
 import { copyOf } from "./conflict";
-import { changedNotice, externalChange } from "./external";
 import { restoreBlocker } from "./history";
 import { clearUnsaved, recoveryAction, storeUnsaved, takeNewestUnsaved } from "./recovery";
 import { NoteHistory } from "./note-history";
-import { type LinkTarget, linkCompletion, linkField, linkIds, setLinks } from "./links";
-import { livePreview } from "./live-preview";
+import { linkField, linkIds, setLinks } from "./links";
 import { ProposalBar } from "./proposal-bar";
-import { proposalMarks, sameText } from "./proposal-marks";
-import { flashRange, proposalView, showProposal } from "./proposal-view";
-import { slashCompletion } from "./slash";
-import { linkAt, titleFromBody, withHeading, wordCount } from "./text";
+import { noteExtensions } from "./editor-setup";
+import { LinkPreview, useLinkPreview } from "./link-preview";
+import { ConflictAlert, type Notice, NoteInfo, NoticeLine, SaveError, SaveStatus, type Status } from "./note-status";
+import { same, type Text, titleFromBody, withHeading, wordCount } from "./text";
+import { useInertOutside, useScrollToHeading } from "./use-editor-page";
+import { useExternalChanges } from "./use-external-changes";
+import { useShownProposal } from "./use-shown-proposal";
 import { EditorToolbar } from "./toolbar";
 
 const DEBOUNCE_MS = 1000;
 const LINK_LOOKUP_MS = 500;
-const PREVIEW_DELAY_MS = 300;
 const TITLE_MAX = 200;
 const STORE_MS = 500;
-// How often an open Note asks whether it was changed elsewhere (an Agent, another tab).
-const POLL_MS = 10_000;
-// How long a just-accepted change stays marked.
-const FLASH_MS = 2000;
-
-type Status = "saved" | "unsaved" | "saving" | "conflict" | "error";
-type Text = { title: string; body: string };
-// The line above the title: what just happened, with an optional link in the middle.
-type Notice = { before: string; link?: { href: string; label: string }; after?: string };
-type Preview = { id: string; target: LinkTarget; left: number; top: number; by: "mouse" | "caret" };
-
-const same = (a: Text, b: Text) => a.title === b.title && a.body === b.body;
-
-// CodeMirror's own styles are not in a CSS layer, so they beat ours in globals.css (layered). The editor's look is
-// set here instead, in the reading font (docs/DESIGN.md section 4.2), with our tokens.
-const noteTheme = EditorView.theme({
-  "&": { color: "var(--foreground)", backgroundColor: "transparent" },
-  "&.cm-focused": { outline: "none" },
-  ".cm-scroller": { fontFamily: "var(--font-atkinson), system-ui, sans-serif", fontSize: "1rem", lineHeight: "1.75" },
-  ".cm-content": { padding: "0", caretColor: "var(--link)" },
-  ".cm-line": { padding: "0" },
-  ".cm-cursor, .cm-dropCursor": { borderLeft: "2px solid var(--link)" },
-  "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection":
-    { backgroundColor: "color-mix(in srgb, var(--link) 25%, transparent)" },
-  ".cm-tooltip": {
-    fontFamily: "var(--font-manrope), system-ui, sans-serif",
-    color: "var(--foreground)",
-    backgroundColor: "var(--surface-raised)",
-    border: "1px solid var(--border)",
-    borderRadius: "10px",
-    overflow: "hidden",
-  },
-  ".cm-tooltip.cm-tooltip-autocomplete > ul": { fontFamily: "inherit" },
-  ".cm-tooltip-autocomplete ul li": { padding: "0.35rem 0.6rem" },
-  ".cm-tooltip-autocomplete ul li[aria-selected]": { color: "var(--foreground)", backgroundColor: "var(--surface)" },
-  ".cm-completionDetail": { color: "var(--muted-foreground)", marginLeft: "0.5rem", fontStyle: "normal" },
-});
 
 // The Note screen (docs/DESIGN.md section 6.3): the writing column inside the shared Item frame. `tags` and
 // `details` come rendered from the server; this adds the save status, Info and the Link preview.
@@ -130,18 +86,14 @@ export function NoteEditor({
   // The Access token behind the latest change, or null when it was this User; their own save always clears it.
   const [editedBy, setEditedBy] = useState(initial.editedBy);
   const [words, setWords] = useState(() => wordCount(initial.body));
-  const [preview, setPreview] = useState<Preview | null>(null);
-  const [previewText, setPreviewText] = useState<Record<string, string | null>>({});
+  const link = useLinkPreview();
+  const { setPreview, showPreview } = link;
   // What the caret is inside (bold, a list...), as a space-separated list, for the toolbar's pressed buttons.
   const [active, setActive] = useState("");
   // Focus mode: the writing column fills the window and the rest of the page is out of reach.
   const [focus, setFocus] = useState(false);
-  // The Proposal drawn on the text now, and whether its answer is on its way. Any change to the text ends it.
+  // The Proposal drawn on the text now. Any change to the text ends it.
   const [shown, setShown] = useState<Proposal | null>(null);
-  const [answering, setAnswering] = useState(false);
-  const [proposalError, setProposalError] = useState<string | null>(null);
-  // Proposals answered here: the page's list is from before, so they must not be drawn again.
-  const answered = useRef(new Set<string>());
 
   const host = useRef<HTMLDivElement>(null);
   const layer = useRef<HTMLDivElement>(null);
@@ -155,9 +107,7 @@ export function NoteEditor({
   const router = useRouter();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const linkTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const previewTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const storeTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const polling = useRef(false);
   // Writes the text that is not saved yet to the browser now, when there is any.
   const rememberNow = useCallback(() => {
     clearTimeout(storeTimer.current);
@@ -266,55 +216,19 @@ export function NoteEditor({
     }
   }, []);
 
-  // Shows the preview for the Link at `pos`, placed under its start; nothing when it is not a resolved Link.
-  const showPreview = useCallback((editor: EditorView, pos: number, by: Preview["by"]) => {
-    // Only the caret's line: copying a big Note on every caret move would make typing stutter.
-    const line = editor.state.doc.lineAt(pos);
-    const onLine = linkAt(line.text, pos - line.from);
-    const link = onLine && { ...onLine, from: onLine.from + line.from };
-    const target = link ? editor.state.field(linkField)[link.id] : null;
-    const at = link && target ? editor.coordsAtPos(link.from) : null;
-    if (!link || !target || !at) {
-      setPreview((p) => (p?.by === by ? null : p));
-      return;
-    }
-    setPreview({ id: link.id, target, by, left: Math.min(at.left, window.innerWidth - 336), top: at.bottom + 6 });
-  }, []);
-
   useEffect(() => {
     const editor = new EditorView({
       parent: host.current!,
       state: EditorState.create({
         doc: initialBody.current,
-        extensions: [
-          history(),
-          // Ahead of the default keys, which use Ctrl+I to select the parent syntax node.
-          keymap.of([
-            { key: "Mod-b", run: toggleInline("bold") },
-            { key: "Mod-i", run: toggleInline("italic") },
-            { key: "Mod-Shift-f", run: () => (setFocus((on) => !on), true) },
-            ...defaultKeymap,
-            ...historyKeymap,
-          ]),
-          markdown({ base: markdownLanguage }),
-          linkField,
-          livePreview,
-          proposalView,
-          autocompletion({ override: [linkCompletion(suggestLinks), slashCompletion] }),
-          EditorView.lineWrapping,
-          noteTheme,
-          EditorView.contentAttributes.of({ "aria-label": "Note content" }),
-          EditorView.domEventHandlers({
-            keydown: (event, editor) => {
-              if (event.key === "Escape") {
-                setPreview(null);
-                // Escape closes an open menu first; with none open it leaves Focus mode.
-                if (!completionStatus(editor.state)) setFocus(false);
-              }
-              return false;
-            },
-          }),
-          EditorView.updateListener.of((update) => {
+        extensions: noteExtensions({
+          toggleFocus: () => setFocus((on) => !on),
+          escape: (menuOpen) => {
+            setPreview(null);
+            // Escape closes an open menu first; with none open it leaves Focus mode.
+            if (!menuOpen) setFocus(false);
+          },
+          update: (update) => {
             if (update.docChanged) {
               // The preview drops itself in the editor (proposal-view.ts); the bar goes with it.
               setShown(null);
@@ -345,36 +259,20 @@ export function NoteEditor({
               }
             }
             changed();
-          }),
-        ],
+          },
+        }),
       }),
     });
     view.current = editor;
     void lookUpLinks();
     return () => {
       clearTimeout(linkTimer.current);
-      clearTimeout(previewTimer.current);
       editor.destroy();
       view.current = null;
     };
-  }, [changed, lookUpLinks, showPreview]);
+  }, [changed, lookUpLinks, setPreview, showPreview]);
 
-  // Opened from a Chat source: puts the heading the model used at the top. Only the first time, so typing is never moved.
-  const scrolledTo = useRef<string | null>(null);
-  useEffect(() => {
-    const editor = view.current;
-    if (!heading || !editor || scrolledTo.current === heading) return;
-    scrolledTo.current = heading;
-    const plain = (text: string) => text.replace(/[*_`~]/g, "").trim().toLowerCase();
-    for (let n = 1; n <= editor.state.doc.lines; n++) {
-      const line = editor.state.doc.line(n);
-      const match = /^#{1,6}\s+(.*?)\s*#*\s*$/.exec(line.text);
-      if (match && plain(match[1]) === plain(heading)) {
-        editor.dispatch({ selection: { anchor: line.from }, effects: EditorView.scrollIntoView(line.from, { y: "start", yMargin: 16 }) });
-        return;
-      }
-    }
-  }, [heading]);
+  useScrollToHeading(view, heading);
 
   // Opening the Note: text typed before and never saved (a closed tab, a crash, an unreachable API) comes back.
   // On the stored version it is saved again; on an older one the Note starts in conflict, so the User chooses.
@@ -422,42 +320,7 @@ export function NoteEditor({
     return () => window.removeEventListener("beforeunload", warn);
   }, [status]);
 
-  // In Focus mode everything outside the writing layer is inert: not clickable, not tabbable, not read out.
-  useEffect(() => {
-    const top = layer.current;
-    if (!focus || !top) return;
-    const marked: Element[] = [];
-    for (let node: Element = top; node.parentElement; node = node.parentElement) {
-      for (const sibling of node.parentElement.children) {
-        if (sibling === node || sibling.hasAttribute("inert")) continue;
-        sibling.setAttribute("inert", "");
-        marked.push(sibling);
-      }
-    }
-    return () => marked.forEach((el) => el.removeAttribute("inert"));
-  }, [focus]);
-
-  // The preview's first lines, loaded once per Link target.
-  const previewId = preview?.id;
-  const previewType = preview?.target.type;
-  useEffect(() => {
-    if (!previewId || !previewType || previewId in previewText) return;
-    let current = true;
-    void linkPreview(previewId, previewType).then((text) => {
-      if (current) setPreviewText((all) => ({ ...all, [previewId]: text }));
-    });
-    return () => {
-      current = false;
-    };
-  }, [previewId, previewType, previewText]);
-
-  // The preview is placed for where the page is now; scrolling moves the Link away, so the preview goes.
-  useEffect(() => {
-    if (!preview) return;
-    const hide = () => setPreview(null);
-    window.addEventListener("scroll", hide, { capture: true, once: true });
-    return () => window.removeEventListener("scroll", hide, { capture: true });
-  }, [preview]);
+  useInertOutside(focus, layer);
 
   // "Load theirs": the text typed here is first kept as a "(mine)" Note beside this one. If that fails, nothing is
   // loaded and the conflict stays, so nothing typed is lost.
@@ -512,86 +375,9 @@ export function NoteEditor({
     [forget],
   );
 
-  // Draws a waiting Proposal on the text when it was made for exactly this text and nothing here is unsaved. Not while
-  // one is shown or being answered. The first fit wins; a Proposal for older text stays in the Chat, where it is stale.
-  useEffect(() => {
-    const editor = view.current;
-    if (!editor || shown || answering || !same(latest.current, saved.current)) return;
-    const fit = proposals.find((p) => !answered.current.has(p.id) && p.after != null && sameText(p.before ?? "", editor.state.doc.toString()));
-    if (!fit) return;
-    editor.dispatch({ effects: showProposal.of(proposalMarks(fit.before ?? "", fit.after!)) });
-    setProposalError(null);
-    setShown(fit);
-  }, [proposals, shown, answering]);
+  const proposal = useShownProposal({ id, proposals, shown, setShown, view, version, saved, latest, show, setNotice });
 
-  // The User's answer on the page: the same call as the card in the Chat. Accepting loads the stored Note at once (not
-  // in Undo) and marks what changed for a moment.
-  async function answerShown(decision: "APPROVE" | "REJECT") {
-    const proposal = shown;
-    const editor = view.current;
-    if (!proposal || !editor) return;
-    setAnswering(true);
-    setProposalError(null);
-    const result = await answerProposals(proposal.chatId, [proposal.id], decision, {}).catch(() => null);
-    setAnswering(false);
-    if (!result || "error" in result) {
-      setProposalError(result?.error ?? "Cannot reach the CoreEx API. Nothing was changed.");
-      return;
-    }
-    answered.current.add(proposal.id);
-    editor.dispatch({ effects: showProposal.of(null) });
-    setShown(null);
-    // The bar (and the button just used) is gone: keep the keyboard in the Note.
-    editor.focus();
-    if (decision === "REJECT") {
-      setNotice({ before: "Proposal rejected. Nothing was changed." });
-      return;
-    }
-    const theirs = await noteIfNewer(id, version.current).catch(() => null);
-    if (!theirs) return;
-    const edit = smallestEdit(editor.state.doc.toString(), theirs.body);
-    show(theirs);
-    setNotice({ before: "Proposal accepted. The Note now has the proposed text." });
-    editor.dispatch({ effects: flashRange.of({ from: edit.from, to: edit.from + edit.insert.length }) });
-    setTimeout(() => view.current?.dispatch({ effects: flashRange.of(null) }), FLASH_MS);
-  }
-
-  // Asks every POLL_MS while the tab is visible, and again when it becomes visible, whether the Note was changed
-  // elsewhere (an Agent, another tab). With nothing unsaved the new text is loaded; with unsaved text the conflict
-  // opens now instead of at the next save.
-  useEffect(() => {
-    const check = async () => {
-      if (document.hidden || saving.current || conflict.current || polling.current) return;
-      polling.current = true;
-      try {
-        const asked = version.current;
-        const theirs = await noteIfNewer(id, asked).catch(() => null);
-        // Saved, or changed by something else, while the answer was on its way: it is about an older state.
-        if (!theirs || version.current !== asked || saving.current || conflict.current) return;
-        const change = externalChange(theirs.version, {
-          version: version.current,
-          unsaved: !same(latest.current, saved.current),
-        });
-        if (change === "load") {
-          show(theirs);
-          setNotice({ before: changedNotice(theirs.editedBy) });
-        } else if (change === "conflict") {
-          conflict.current = true;
-          setConflictBy(theirs.editedBy);
-          setStatus("conflict");
-        }
-      } finally {
-        polling.current = false;
-      }
-    };
-    const timer = setInterval(() => void check(), POLL_MS);
-    const whenVisible = () => void check();
-    document.addEventListener("visibilitychange", whenVisible);
-    return () => {
-      clearInterval(timer);
-      document.removeEventListener("visibilitychange", whenVisible);
-    };
-  }, [id, show]);
+  useExternalChanges({ id, show, version, saved, latest, saving, conflict, setNotice, setConflictBy, setStatus });
 
   // Brings an earlier text back. What is typed goes to the server first, so the copy the restore keeps includes it.
   // Returns why nothing was restored, or null.
@@ -631,51 +417,10 @@ export function NoteEditor({
     <>
       {details}
       <NoteHistory noteId={id} onRestore={restore} />
-      <section aria-labelledby="info-heading" className="grid gap-2">
-        <h2 id="info-heading" className="text-xs font-semibold text-muted-foreground">
-          Info
-        </h2>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-          <dt className="text-muted-foreground">Created</dt>
-          <dd>
-            <time dateTime={initial.createdAt} suppressHydrationWarning>
-              {new Date(initial.createdAt).toLocaleString()}
-            </time>
-          </dd>
-          <dt className="text-muted-foreground">Updated</dt>
-          <dd>
-            <time dateTime={savedAt} suppressHydrationWarning>
-              {new Date(savedAt).toLocaleString()}
-            </time>
-          </dd>
-          {editedBy && (
-            <>
-              <dt className="text-muted-foreground">Edited by</dt>
-              <dd className="break-words">{editedBy}</dd>
-            </>
-          )}
-          <dt className="text-muted-foreground">Words</dt>
-          <dd className="font-mono">{words}</dd>
-        </dl>
-      </section>
+      <NoteInfo createdAt={initial.createdAt} updatedAt={savedAt} editedBy={editedBy} words={words} />
     </>
   );
-  const PreviewIcon = preview?.target.type === "ASSET" ? ImageIcon : FileTextIcon;
-  const saveStatus = (
-    <p role="status" className="shrink-0 text-xs text-muted-foreground">
-      {status === "saving" && "Saving…"}
-      {status === "unsaved" && "Unsaved changes"}
-      {status === "saved" && (
-        <>
-          Saved at{" "}
-          <time dateTime={savedAt} suppressHydrationWarning>
-            {new Date(savedAt).toLocaleTimeString()}
-          </time>
-        </>
-      )}
-      {(status === "conflict" || status === "error") && "Not saved"}
-    </p>
-  );
+  const saveStatus = <SaveStatus status={status} savedAt={savedAt} />;
   // Turning Focus mode on or off keeps the editor (and its caret) where it is, then puts the keyboard back in it.
   const setFocusMode = (on: boolean) => {
     setFocus(on);
@@ -705,55 +450,11 @@ export function NoteEditor({
         )}
         <div className="mx-auto grid w-full max-w-[700px] content-start gap-5 px-4 py-8 md:px-0">
           {status === "conflict" && (
-            <div role="alert" className="grid gap-3 rounded-[10px] border border-destructive/50 bg-destructive/10 p-4">
-              <p className="flex items-start gap-2 text-sm">
-                <TriangleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-destructive" />
-                This Note was changed {conflictBy ? `by ${conflictBy}` : "somewhere else"} since you opened it. Keep your version, or load the other one?
-                Loading the other one keeps your text as a new Note first.
-              </p>
-              {copyError && <p className="text-sm">{copyError}</p>}
-              <div className="flex flex-wrap gap-2">
-                <Button type="button" size="sm" disabled={copyBusy} onClick={() => void flush(true)}>
-                  Keep mine
-                </Button>
-                <Button type="button" size="sm" variant="outline" disabled={copyBusy} onClick={() => void loadTheirs()}>
-                  Load theirs
-                </Button>
-              </div>
-            </div>
+            <ConflictAlert by={conflictBy} error={copyError} busy={copyBusy} onKeepMine={() => void flush(true)} onLoadTheirs={() => void loadTheirs()} />
           )}
-          {/* Always here (and out of the layout): a live region is only announced when it already exists. */}
-          <p aria-live="polite" className="sr-only">
-            {notice && `${notice.before}${notice.link?.label ?? ""}${notice.after ?? ""}`}
-          </p>
-          {notice && (
-            <p className="flex flex-wrap items-center gap-x-2 rounded-[10px] border border-border bg-surface p-3 text-sm">
-              <span>
-                {notice.before}
-                {notice.link && (
-                  <Link href={notice.link.href} className="font-medium underline underline-offset-2">
-                    {notice.link.label}
-                  </Link>
-                )}
-                {notice.after}
-              </span>
-              <Button type="button" size="sm" variant="ghost" onClick={() => setNotice(null)}>
-                Dismiss
-              </Button>
-            </p>
-          )}
-          {shown && <ProposalBar label={shown.label} chatId={shown.chatId} busy={answering} error={proposalError} onAnswer={(d) => void answerShown(d)} />}
-          {status === "error" && (
-            <div
-              role="alert"
-              className="flex flex-wrap items-center gap-3 rounded-[10px] border border-destructive/50 bg-destructive/10 p-4 text-sm"
-            >
-              <span className="flex-1">{message}</span>
-              <Button type="button" size="sm" variant="outline" onClick={() => void flush()}>
-                Try again
-              </Button>
-            </div>
-          )}
+          <NoticeLine notice={notice} onDismiss={() => setNotice(null)} />
+          {shown && <ProposalBar label={shown.label} chatId={shown.chatId} busy={proposal.answering} error={proposal.error} onAnswer={(d) => void proposal.answer(d)} />}
+          {status === "error" && <SaveError message={message} onRetry={() => void flush()} />}
 
           <label>
             <span className="sr-only">Title</span>
@@ -788,53 +489,12 @@ export function NoteEditor({
           <div
             ref={host}
             className="note-editor"
-            onMouseOver={(event) => {
-              const editor = view.current;
-              const link = (event.target as HTMLElement).closest(".cm-wikilink, .cm-wikilink-raw");
-              clearTimeout(previewTimer.current);
-              if (!editor || !link) return;
-              const pos = editor.posAtDOM(link);
-              previewTimer.current = setTimeout(() => showPreview(editor, pos, "mouse"), PREVIEW_DELAY_MS);
-            }}
-            onMouseLeave={() => {
-              clearTimeout(previewTimer.current);
-              previewTimer.current = setTimeout(() => setPreview((p) => (p?.by === "mouse" ? null : p)), 150);
-            }}
+            onMouseOver={(event) => link.hover(view.current, event.target as HTMLElement)}
+            onMouseLeave={link.leave}
           />
         </div>
 
-      {/* Always mounted: screen readers only announce changes to a live region that already exists. */}
-      <p aria-live="polite" className="sr-only">
-        {preview &&
-          `Link to ${preview.target.type === "NOTE" ? "Note" : "Asset"} ${preview.target.title || "Untitled"}, in ${
-            preview.target.folderPath ?? "the top level"
-          }. ${previewText[preview.id] ?? ""}`}
-      </p>
-      {preview && (
-        <div
-          aria-hidden
-          data-link-preview
-          className="fixed z-50 grid w-80 gap-1.5 rounded-[10px] border border-border bg-popover p-3 text-sm shadow-lg"
-          style={{ left: Math.max(8, preview.left), top: preview.top }}
-          onMouseEnter={() => clearTimeout(previewTimer.current)}
-          onMouseLeave={() => setPreview((p) => (p?.by === "mouse" ? null : p))}
-        >
-          <span className="flex items-center gap-2 font-semibold">
-            <PreviewIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-            <span className="truncate">{preview.target.title || "Untitled"}</span>
-          </span>
-          <span className="text-xs text-muted-foreground">
-            {preview.target.type === "NOTE" ? "Note" : "Asset"} · {preview.target.folderPath ?? "Top level"}
-          </span>
-          <span className="line-clamp-3 text-muted-foreground">
-            {!(preview.id in previewText)
-              ? "Loading…"
-              : previewText[preview.id] === null
-                ? ""
-                : previewText[preview.id] || "Nothing written yet."}
-          </span>
-        </div>
-      )}
+      <LinkPreview {...link} />
       </div>
     </ItemFrame>
   );
