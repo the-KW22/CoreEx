@@ -6,7 +6,7 @@ Read tools are defined once, for both front doors (ADR 0007). `/mcp` gets them f
 
 1. Write an `@McpTool(annotations = @McpTool.McpAnnotations(readOnlyHint = true), name = "...", description = "...")` method in the feature's `*Tools` class in `backend/.../mcp/`. Take `McpTransportContext context` first, get the caller with `McpConfig.agent(context).user()`, and call the feature's service, never a repository. Parameters are `@McpToolParam`; they must be simple types (String, UUID, Integer, Boolean or an enum).
 2. It appears in `/mcp` and in Chat with no other change. The input schema comes from the parameters; the context is not part of it.
-3. Update `frontend/lib/mcp-tools.ts` in the same change (name, group, read or change kind, summary, "Use it when"), as `docs/agents/skills-playbook.md` says. `McpDocsTest` fails until the guide matches the server.
+3. Update `frontend/lib/mcp/mcp-tools.ts` in the same change (name, group, read or change kind, summary, "Use it when"), as `docs/agents/skills-playbook.md` says. `McpDocsTest` fails until the guide matches the server.
 
 ## Add a write tool
 

@@ -8,8 +8,8 @@ import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { TagBadge } from "@/components/tag-badge";
-import { typeName, type GraphFilter, type GraphTag } from "@/lib/graph";
-import type { GraphMode } from "@/lib/graph-tree";
+import { typeName, type GraphFilter, type GraphTag } from "@/lib/graph/graph";
+import type { GraphMode } from "@/lib/graph/graph-tree";
 
 const TYPES: NonNullable<GraphFilter["type"]>[] = ["NOTE", "ASSET", "APPLICATION", "RESUME", "COVER_LETTER"];
 const ALL = "__all__";

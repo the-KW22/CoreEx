@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { CodeBlock } from "@/components/code-block";
-import { mcpServerAddress } from "@/lib/mcp-server";
+import { mcpServerAddress } from "@/lib/mcp/mcp-server";
 
 const h1 = "text-3xl font-semibold tracking-tight md:text-4xl";
 const inline = "text-link underline underline-offset-4";

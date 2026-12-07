@@ -25,8 +25,8 @@ import {
   type GraphFilter,
   type GraphNode,
   type SuggestedLink,
-} from "@/lib/graph";
-import { graphHref, startCollapsed, treeGraph, type GraphMode } from "@/lib/graph-tree";
+} from "@/lib/graph/graph";
+import { graphHref, startCollapsed, treeGraph, type GraphMode } from "@/lib/graph/graph-tree";
 import type { TagColour } from "@/lib/tag-colour";
 
 import { loadNeighbours, loadSuggestions, resetLayout, savePosition } from "./actions";

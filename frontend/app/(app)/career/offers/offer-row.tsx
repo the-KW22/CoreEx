@@ -6,7 +6,7 @@ import { useId, useState, useTransition } from "react";
 import { Alert } from "@/components/alert";
 import { Button } from "@/components/ui/button";
 import type { components } from "@/lib/api/schema";
-import { formatLocal } from "@/lib/applications";
+import { formatLocal } from "@/lib/career/applications";
 
 import { listVersions, type OfferVersion } from "./actions";
 import { OfferForm } from "./offer-form";

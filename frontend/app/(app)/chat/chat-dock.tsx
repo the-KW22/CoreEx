@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { ASK_EVENT, takePrepared } from "@/lib/chat-context";
+import { ASK_EVENT, takePrepared } from "@/lib/chat/chat-context";
 
 import { loadChat, loadDock } from "./actions";
 import { Conversation } from "./conversation";

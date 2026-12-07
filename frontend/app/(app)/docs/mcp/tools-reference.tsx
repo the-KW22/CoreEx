@@ -4,8 +4,8 @@ import { SearchIcon } from "lucide-react";
 import { useState } from "react";
 
 import { DocsHeading } from "@/components/docs/docs-heading";
-import { filterTools, toolsByGroup } from "@/lib/mcp-tool-groups";
-import type { McpTool } from "@/lib/mcp-tools";
+import { filterTools, toolsByGroup } from "@/lib/mcp/mcp-tool-groups";
+import type { McpTool } from "@/lib/mcp/mcp-tools";
 
 // Every tool of the server, one table per group, with a box that narrows them by name. The filter changes which
 // headings are on the page, so the "On this page" list is told about it (it watches the page's content).

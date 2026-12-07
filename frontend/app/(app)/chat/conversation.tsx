@@ -18,10 +18,10 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { type CareerSetup, type ChatMessage, type Source, type WebSource, failureNotice, offersSearch, siteOf, sourceHref, visibleMessages, webSources } from "@/lib/chat";
-import { chatContext } from "@/lib/chat-context";
-import { readChatEvents } from "@/lib/chat-stream";
-import { type Proposal, groupByMessage, pendingQuestion } from "@/lib/proposals";
+import { type CareerSetup, type ChatMessage, type Source, type WebSource, failureNotice, offersSearch, siteOf, sourceHref, visibleMessages, webSources } from "@/lib/chat/chat";
+import { chatContext } from "@/lib/chat/chat-context";
+import { readChatEvents } from "@/lib/chat/chat-stream";
+import { type Proposal, groupByMessage, pendingQuestion } from "@/lib/chat/proposals";
 
 import { createChat, deleteChat, saveAsNote, stopChat } from "./actions";
 import { ProposalCards } from "./proposal-cards";

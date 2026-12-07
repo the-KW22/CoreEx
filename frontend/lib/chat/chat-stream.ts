@@ -1,4 +1,4 @@
-import { type WebSource, webSources } from "@/lib/chat";
+import { type WebSource, webSources } from "@/lib/chat/chat";
 
 export type ChatEvent =
   | { type: "text"; text: string }

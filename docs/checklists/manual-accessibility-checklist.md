@@ -46,7 +46,7 @@ Tick a box when it works. If it does not, write what you saw next to it. About 2
 
 ## 7. Optional: Narrator
 
-Narrator checks what is announced aloud, which nothing above can. It is optional, and worth doing once before a public launch: `docs/narrator-checklist.md`.
+Narrator checks what is announced aloud, which nothing above can. It is optional, and worth doing once before a public launch: `docs/checklists/narrator-checklist.md`.
 
 ## Result
 

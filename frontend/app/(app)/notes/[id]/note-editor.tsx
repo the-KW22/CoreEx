@@ -11,8 +11,8 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { MAX_SELECTION, recordAction, setOpenItem, setSelection } from "@/lib/chat-context";
-import type { Proposal } from "@/lib/proposals";
+import { MAX_SELECTION, recordAction, setOpenItem, setSelection } from "@/lib/chat/chat-context";
+import type { Proposal } from "@/lib/chat/proposals";
 
 import { answerProposals } from "../../chat/actions";
 import { AskChatIcon } from "../../chat/ask-chat";

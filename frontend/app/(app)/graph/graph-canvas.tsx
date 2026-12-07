@@ -7,8 +7,8 @@ import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } fro
 
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { centreOn, clampZoom, fit, isArrow, labelOpacity, linkMaps, nodeLabel, nodeRadius, pinchView, step, typeName, visibleLabels, where, type GraphEdge, type Point, type View } from "@/lib/graph";
-import { treeLabel, type CanvasNode } from "@/lib/graph-tree";
+import { centreOn, clampZoom, fit, isArrow, labelOpacity, linkMaps, nodeLabel, nodeRadius, pinchView, step, typeName, visibleLabels, where, type GraphEdge, type Point, type View } from "@/lib/graph/graph";
+import { treeLabel, type CanvasNode } from "@/lib/graph/graph-tree";
 import { itemHref } from "@/lib/items";
 import type { TagColour } from "@/lib/tag-colour";
 

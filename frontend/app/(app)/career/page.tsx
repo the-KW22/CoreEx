@@ -3,8 +3,8 @@ import { redirect } from "next/navigation";
 
 import type { components } from "@/lib/api/schema";
 import { getApi, timezoneCookie } from "@/lib/api/server";
-import { formatLocal } from "@/lib/applications";
-import { SHOW } from "@/lib/career-entries";
+import { formatLocal } from "@/lib/career/applications";
+import { SHOW } from "@/lib/career/career-entries";
 
 import { CareerChatLink } from "../chat/career-chat-link";
 import { BriefingActions } from "./today-briefing";

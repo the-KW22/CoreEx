@@ -1,4 +1,4 @@
-import { childrenByParent, type Folder } from "./folders";
+import { childrenByParent, type Folder } from "../folders";
 import { typeName, where, writeFilter, type GraphEdge, type GraphFilter, type GraphNode, type Point } from "./graph";
 
 export type GraphMode = "links" | "tree";

@@ -6,7 +6,7 @@ import { useId, useState, useTransition } from "react";
 import { Alert } from "@/components/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { components } from "@/lib/api/schema";
-import { formatDay } from "@/lib/applications";
+import { formatDay } from "@/lib/career/applications";
 import { describeChange } from "@/lib/career/describe-change";
 import { mailtoLink } from "@/lib/career/mailto";
 

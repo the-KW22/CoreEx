@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 
 import { getApi } from "@/lib/api/server";
-import { SHOW } from "@/lib/career-entries";
+import { SHOW } from "@/lib/career/career-entries";
 
 import { OffersView } from "./offers-view";
 

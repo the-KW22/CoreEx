@@ -4,7 +4,7 @@ import { BookOpenIcon, BriefcaseBusinessIcon, CalendarCheckIcon, FileUserIcon, I
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { SHOW } from "@/lib/career-entries";
+import { SHOW } from "@/lib/career/career-entries";
 import { cn } from "@/lib/utils";
 
 import { itemLink } from "../kb-panel";

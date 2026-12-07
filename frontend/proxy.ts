@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-import { MARKETING_PATH, marketingRewrite } from "@/lib/marketing";
+import { MARKETING_PATH, marketingRewrite } from "@/lib/marketing/marketing";
 
 // Refreshes the Supabase session cookie, shows signed-out visitors the marketing page at / and sends them to /login anywhere else.
 export async function proxy(request: NextRequest) {

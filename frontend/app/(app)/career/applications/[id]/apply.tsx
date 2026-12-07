@@ -5,7 +5,7 @@ import { useState, useTransition, type FormEvent } from "react";
 import { Alert } from "@/components/alert";
 import { Button } from "@/components/ui/button";
 import type { components } from "@/lib/api/schema";
-import { formatDay } from "@/lib/applications";
+import { formatDay } from "@/lib/career/applications";
 import type { LimitUnit } from "@/lib/career/answer-count";
 
 import { addQuestion, markApplied } from "./apply-actions";

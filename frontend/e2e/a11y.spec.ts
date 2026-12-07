@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 
 import { expect, test, type Page } from "@playwright/test";
 
-import { MCP_TOOLS } from "../lib/mcp-tools";
+import { MCP_TOOLS } from "../lib/mcp/mcp-tools";
 
 import {
   PIXEL,

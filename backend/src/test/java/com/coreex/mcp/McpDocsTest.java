@@ -12,14 +12,14 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /**
- * The tools are documented in one place, the in-app guide's data file (frontend/lib/mcp-tools.ts). Adding, renaming or
+ * The tools are documented in one place, the in-app guide's data file (frontend/lib/mcp/mcp-tools.ts). Adding, renaming or
  * removing a tool without updating it fails here, and so does a tool with no group, or a group with no tool, so the guide
  * cannot drift from the server. docs/MCP.md only points to the guide.
  */
 class McpDocsTest extends McpApiTest {
 
 	// Tests run from backend/, so the repository's other folders are one level up.
-	private static final Path GUIDE_DATA = Path.of("..", "frontend", "lib", "mcp-tools.ts");
+	private static final Path GUIDE_DATA = Path.of("..", "frontend", "lib", "mcp", "mcp-tools.ts");
 
 	private static final Path REPO_GUIDE = Path.of("..", "docs", "MCP.md");
 

@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import type { components } from "@/lib/api/schema";
-import { formatDay, formatLocal, interviewLabel, stageLabel } from "@/lib/applications";
+import { formatDay, formatLocal, interviewLabel, stageLabel } from "@/lib/career/applications";
 
 import { useHydrated } from "./interviews";
 import {
