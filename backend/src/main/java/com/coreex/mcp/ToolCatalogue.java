@@ -134,7 +134,7 @@ public class ToolCatalogue {
 		if (!writes.containsKey(name)) {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "UNKNOWN_TOOL", "There is no such tool.");
 		}
-		return context.getBean(WriteTools.class).preview(user, name, input == null ? Map.of() : input);
+		return context.getBean(WritePreviews.class).preview(user, name, input == null ? Map.of() : input);
 	}
 
 	/**
@@ -143,7 +143,7 @@ public class ToolCatalogue {
 	 */
 	public Change describe(User user, String name, Map<String, Object> input) {
 		try {
-			var change = context.getBean(WriteTools.class).describe(user, name, input == null ? Map.of() : input);
+			var change = context.getBean(WritePreviews.class).describe(user, name, input == null ? Map.of() : input);
 			return change == null ? null
 					: new Change(cap(change.subject()), cap(change.before()), cap(change.after()));
 		}
