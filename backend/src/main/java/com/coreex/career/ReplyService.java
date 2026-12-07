@@ -16,7 +16,7 @@ import com.coreex.applications.Application.CloseReason;
 import com.coreex.applications.Application.Stage;
 import com.coreex.applications.ApplicationService;
 import com.coreex.applications.ApplicationService.Snapshot;
-import com.coreex.career.CareerService.Change;
+import com.coreex.career.CareerResults.Change;
 import com.coreex.common.ApiException;
 
 import tools.jackson.databind.json.JsonMapper;

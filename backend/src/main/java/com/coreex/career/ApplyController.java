@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.coreex.career.ApplyService.Scope;
-import com.coreex.career.CareerService.Question;
+import com.coreex.career.CareerResults.Question;
 import com.coreex.identity.CurrentUserInterceptor;
 import com.coreex.identity.User;
 

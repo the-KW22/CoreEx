@@ -15,7 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.coreex.applications.Application.Stage;
 import com.coreex.applications.ApplicationService;
-import com.coreex.career.CareerService.Question;
+import com.coreex.career.CareerResults.Question;
 import com.coreex.common.ApiException;
 
 import tools.jackson.databind.json.JsonMapper;
@@ -49,15 +49,15 @@ class ApplyService {
 
 	private final JdbcClient jdbc;
 
-	private final CareerService career;
+	private final CareerEvidence evidence;
 
 	private final ApplicationService applications;
 
 	private final JsonMapper json = JsonMapper.builder().build();
 
-	ApplyService(JdbcClient jdbc, CareerService career, ApplicationService applications) {
+	ApplyService(JdbcClient jdbc, CareerEvidence evidence, ApplicationService applications) {
 		this.jdbc = jdbc;
-		this.career = career;
+		this.evidence = evidence;
 		this.applications = applications;
 	}
 
@@ -114,7 +114,7 @@ class ApplyService {
 	/** Saves the question, its limit and the answer typed so far; 409 if it was saved elsewhere since {@code seenVersion}. */
 	@Transactional
 	Question save(UUID owner, UUID applicationId, UUID id, String text, String limitUnit, Integer limitValue, String answer, int seenVersion) {
-		career.question(owner, applicationId, id);
+		evidence.question(owner, applicationId, id);
 		unit(limitUnit, limitValue);
 		var saved = jdbc.sql("""
 				update application_questions set question = :text, limit_unit = :unit, limit_value = :value, answer = :answer, version = version + 1
@@ -122,18 +122,18 @@ class ApplyService {
 				.param("text", text.strip()).param("unit", limitUnit).param("value", limitValue).param("answer", answer.strip())
 				.param("id", id).param("owner", owner).param("app", applicationId).param("seen", seenVersion).update();
 		if (saved == 0) throw new ApiException(HttpStatus.CONFLICT, "CONFLICT", "This answer was saved somewhere else. Reload and try again.");
-		return career.question(owner, applicationId, id);
+		return evidence.question(owner, applicationId, id);
 	}
 
 	void delete(UUID owner, UUID applicationId, UUID id) {
-		career.question(owner, applicationId, id);
+		evidence.question(owner, applicationId, id);
 		jdbc.sql("delete from application_questions where id = :id and owner_id = :owner").param("id", id).param("owner", owner).update();
 	}
 
 	/** Keeps the question and its current answer in the library, as reusable, for this employer only, or for this job only. */
 	@Transactional
 	UUID saveToLibrary(UUID owner, UUID applicationId, UUID questionId, Scope scope) {
-		var question = career.question(owner, applicationId, questionId);
+		var question = evidence.question(owner, applicationId, questionId);
 		if (question.answer().isBlank()) throw invalid("Write an answer before keeping it.");
 		var application = applications.get(owner, applicationId);
 		var company = scope == Scope.EMPLOYER ? company(application.company()) : null;
@@ -155,7 +155,7 @@ class ApplyService {
 
 	/** Library answers that fit this question, best first: matched by words alone, never by AI (C14). */
 	List<Suggestion> suggestions(UUID owner, UUID applicationId, UUID questionId) {
-		var question = career.question(owner, applicationId, questionId);
+		var question = evidence.question(owner, applicationId, questionId);
 		var company = company(applications.get(owner, applicationId).company());
 		var rows = jdbc.sql("""
 				select id, scope, question, answer from answer_library
@@ -175,7 +175,7 @@ class ApplyService {
 	Question reuse(UUID owner, UUID applicationId, UUID questionId, UUID libraryId, int seenVersion) {
 		var suggestion = suggestions(owner, applicationId, questionId).stream().filter(s -> s.id().equals(libraryId)).findFirst()
 				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "That answer is not available for this question."));
-		var question = career.question(owner, applicationId, questionId);
+		var question = evidence.question(owner, applicationId, questionId);
 		return save(owner, applicationId, questionId, question.text(), question.limitUnit(), question.limitValue(), suggestion.answer(), seenVersion);
 	}
 

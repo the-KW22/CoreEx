@@ -16,6 +16,7 @@ import org.springframework.ai.mcp.annotation.McpToolParam;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
+import com.coreex.career.CareerResults;
 import com.coreex.career.CareerService;
 import com.coreex.common.ApiException;
 import com.coreex.knowledge.KnowledgeService;
@@ -211,7 +212,7 @@ class CareerTools {
 		return row(career.saveFit(owner(context), applicationId, fit));
 	}
 
-	private static ResultRow row(CareerService.Stored s) {
+	private static ResultRow row(CareerResults.Stored s) {
 		return new ResultRow(s.id(), s.kind(), s.result(), s.resolution(), s.outOfDate(), s.createdAt());
 	}
 
