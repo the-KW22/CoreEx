@@ -1,4 +1,4 @@
-package com.coreex.applications;
+package com.coreex.applications.posting;
 
 import java.util.List;
 import java.util.Map;
@@ -18,10 +18,10 @@ import tools.jackson.databind.json.JsonMapper;
  * anything else (broken JSON, no company or role) is refused. Nothing is stored here: the User reviews the fields first.
  */
 @Component
-class PostingFiller {
+public class PostingFiller {
 
 	/** What the model made of the posting; cut to what an Application accepts. */
-	record Fields(String company, String role, String location, String posting) {
+	public record Fields(String company, String role, String location, String posting) {
 	}
 
 	// As the Application REST API's limits (ApplicationController).
@@ -56,7 +56,7 @@ class PostingFiller {
 		this.ai = ai;
 	}
 
-	Fields fill(UUID ownerId, String text) {
+	public Fields fill(UUID ownerId, String text) {
 		var posting = text == null ? "" : text.trim();
 		if (posting.isEmpty()) {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Paste the posting first, or read a link.");

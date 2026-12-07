@@ -1,4 +1,4 @@
-package com.coreex.applications;
+package com.coreex.applications.posting;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -35,10 +35,10 @@ import com.coreex.common.ApiException;
  * gives it the addresses just checked. Pin the checked address with a custom socket if rebinding ever matters.
  */
 @Component
-class PostingFetcher {
+public class PostingFetcher {
 
 	/** The page's final address, after redirects, and its HTML. */
-	record Page(String url, String html) {
+	public record Page(String url, String html) {
 	}
 
 	private static final Pattern CHARSET = Pattern.compile("(?i)charset\\s*=\\s*\"?([\\w.:-]+)");
@@ -68,7 +68,7 @@ class PostingFetcher {
 				.version(HttpClient.Version.HTTP_1_1).build();
 	}
 
-	Page fetch(String link) {
+	public Page fetch(String link) {
 		var uri = parse(link);
 		var deadline = System.nanoTime() + timeout.toNanos();
 		for (int hop = 0;; hop++) {

@@ -1,4 +1,4 @@
-package com.coreex.applications;
+package com.coreex.resumes;
 
 import java.util.List;
 import java.util.UUID;
@@ -14,7 +14,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.coreex.identity.CurrentUserInterceptor;
 import com.coreex.identity.User;
-import com.coreex.resumes.Resume;
 
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Schema;

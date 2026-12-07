@@ -1,4 +1,4 @@
-package com.coreex.applications;
+package com.coreex.applications.posting;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -19,10 +19,10 @@ import tools.jackson.databind.json.JsonMapper;
  * one pass over its tags (never a pattern that can run over it again and again), and an unclosed tag cannot make that
  * slower.
  */
-final class PostingParser {
+public final class PostingParser {
 
 	/** What was found; empty strings where nothing was. {@code structured} is true when the page had JobPosting data. */
-	record Read(String company, String role, String location, String text, boolean structured) {
+	public record Read(String company, String role, String location, String text, boolean structured) {
 	}
 
 	// As the Application REST API's limits (ApplicationController).
@@ -66,7 +66,7 @@ final class PostingParser {
 
 	}
 
-	static Read parse(String html) {
+	public static Read parse(String html) {
 		var scan = scan(html == null ? "" : html);
 		var posting = findPosting(scan.jsonLd);
 		var visible = toText(scan.sawBody ? scan.body.toString() : scan.all.toString(), true);
