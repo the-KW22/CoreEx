@@ -49,7 +49,7 @@ class ChatController {
 			The reply streams as Server-Sent Events. `text` carries a piece of the answer ({text}), `tool` a tool the model \
 			is running ({name}), `done` ends the reply ({status}: COMPLETE or STOPPED, {sources}: the Items the turn used, and \
 			{webSources}: the web pages it retrieved), and `error` ends it with a failure ({code}, {message}); the failure is also stored on the message. Refusals \
-			come before the stream, as JSON: AI_OFF (503), AI_BUDGET_SPENT (429), CHAT_BUSY (409), NOT_FOUND (404).""";
+			come before the stream, as JSON: AI_OFF (503), AI_BUDGET_SPENT (429), AI_BUSY (429), CHAT_BUSY (409), NOT_FOUND (404).""";
 
 	record SendRequest(@NotBlank @Size(max = 20_000) String text,
 			@Schema(nullable = true, description = "The Use my Notes switch for this message; absent keeps the Chat's own setting")
@@ -238,7 +238,7 @@ class ChatController {
 			content = @Content(mediaType = EVENT_STREAM, schema = @Schema(type = "string")))
 	@ApiResponse(responseCode = "409", description = "Code CHAT_BUSY: a reply is still running in this Chat",
 			content = @Content(mediaType = JSON, schema = @Schema(implementation = ErrorBody.class)))
-	@ApiResponse(responseCode = "429", description = "Code AI_BUDGET_SPENT: today's AI budget is used up",
+	@ApiResponse(responseCode = "429", description = "Code AI_BUDGET_SPENT: today's AI budget is used up, or AI_BUSY: two AI actions are already running",
 			content = @Content(mediaType = JSON, schema = @Schema(implementation = ErrorBody.class)))
 	@ApiResponse(responseCode = "503", description = "Code AI_OFF: AI is not switched on",
 			content = @Content(mediaType = JSON, schema = @Schema(implementation = ErrorBody.class)))

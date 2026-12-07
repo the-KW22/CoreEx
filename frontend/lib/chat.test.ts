@@ -42,6 +42,7 @@ describe("what a Chat shows", () => {
     expect(offersSearch("AI_OFF")).toBe(true);
     expect(offersSearch(null)).toBe(true);
     expect(offersSearch("CHAT_BUSY")).toBe(false);
+    expect(offersSearch("AI_BUSY")).toBe(false);
   });
 });
 

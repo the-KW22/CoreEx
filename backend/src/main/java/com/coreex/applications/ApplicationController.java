@@ -372,7 +372,7 @@ class ApplicationController {
 			schema = @Schema(implementation = FillResponse.class)))
 	@ApiResponse(responseCode = "400", description = "Code INVALID_REQUEST: no posting, or too long", content = @Content(
 			mediaType = JSON, schema = @Schema(implementation = ErrorBody.class)))
-	@ApiResponse(responseCode = "429", description = "Code AI_BUDGET_SPENT: today's AI budget is used up", content = @Content(
+	@ApiResponse(responseCode = "429", description = "Code AI_BUDGET_SPENT: today's AI budget is used up, or AI_BUSY: two AI actions are already running", content = @Content(
 			mediaType = JSON, schema = @Schema(implementation = ErrorBody.class)))
 	@ApiResponse(responseCode = "502", description = "Code AI_UNAVAILABLE or AI_BAD_ANSWER", content = @Content(
 			mediaType = JSON, schema = @Schema(implementation = ErrorBody.class)))

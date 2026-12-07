@@ -27,7 +27,7 @@ export function DraftPanel({ id, version, ready, linkedResume, onAccept }: { id:
     start(async () => {
       const result = await makeLetterDraft(id, { applicationId: application, resumeId: resume, version, mode, draftId: mode === "DRAFT" ? undefined : selected?.id });
       if (result.status === "ok") { setSelected(result.draft); setHistory((current) => [result.draft, ...current]); }
-      else setError(result.status === "budget" ? "You have used today's AI budget. It starts again at midnight UTC." : result.status === "conflict" ? "A source changed. Reload and try again." : "Could not make a draft. Try again.");
+      else setError(result.status === "refused" ? result.message ?? "You have used today's AI budget. It starts again at midnight UTC." : result.status === "conflict" ? "A source changed. Reload and try again." : "Could not make a draft. Try again.");
     });
   }
 

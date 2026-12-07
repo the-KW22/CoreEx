@@ -12,7 +12,7 @@ export async function mapResumeText(text: string) {
   const api = await getApi();
   const result = await api.POST("/api/resumes/ai-import", { body: { text } }).catch(() => null);
   return result?.data ? { document: result.data, error: null } : { document: null, error: result?.response.status === 429
-    ? "You have used today's AI budget. It starts again at midnight UTC." : "Could not read this Resume with AI. Try again." };
+    ? (result.error as { message?: string } | undefined)?.message ?? "You have used today's AI budget. It starts again at midnight UTC." : "Could not read this Resume with AI. Try again." };
 }
 
 export async function createCoverLetter(title: string, resumeId: string): Promise<ResumeResult> {
