@@ -152,3 +152,14 @@ export const PIXEL = Buffer.from(
 export async function trashFolder(page: Page, folderName: string) {
   await confirmDialog(page, `Move ${folderName} to Trash`, "Move Folder to Trash");
 }
+
+// A new Resume made through the library, opened in its editor.
+export async function openNewResume(page: Page, name: string) {
+  await page.goto("/career/library");
+  await page.getByRole("button", { name: "New Resume", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "New Resume" });
+  await dialog.getByLabel("Name").fill(name);
+  await dialog.getByRole("button", { name: "Create Resume" }).click();
+  await page.getByRole("link", { name }).click();
+  await expect(page.getByRole("textbox", { name: "Resume name" })).toHaveValue(name);
+}

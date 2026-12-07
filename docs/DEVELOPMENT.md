@@ -222,7 +222,8 @@ The specs in `frontend/e2e/` (shared steps are in `helpers.ts`):
 | File | What it is | When |
 |---|---|---|
 | `smoke.spec.ts` | One flow: sign in, write, link, Backlink, upload, search, tidy up. Under a minute. | After any change; `npx playwright test smoke` |
-| `a11y.spec.ts` | Per-screen behaviour tests, each with its axe scan | The tests for the screen you changed (`-g`) |
+| `a11y.spec.ts` | The cross-screen axe scans, in both themes | When you change the shell, the theme or a shared component |
+| One spec per feature (`notes`, `items`, `search`, `graph`, `shell`, `settings`, `applications`, `application-posting`, `resume`, `resume-design`, and the others) | Per-screen behaviour tests, each with its axe scan | The spec for the feature you changed; one test with `-g` |
 | `keyboard.spec.ts` | Keyboard-only flows: focus visible, where it lands, and back to the opener after a dialog | When you change focus, dialogs or the shell |
 | `axe-matrix.spec.ts` | Every screen and open state, in both themes, at desktop and 375 px | Before a release; one cell while working (`-g "dark desktop"`). `SHOTS=1` also saves a screenshot of each to `test-results/screens/` |
 
