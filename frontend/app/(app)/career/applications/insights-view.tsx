@@ -1,8 +1,8 @@
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
-import { closeReasonLabel, stageLabel } from "@/lib/applications";
-import type { Insights, Range } from "@/lib/insights";
+import { closeReasonLabel, stageLabel } from "@/lib/career/applications";
+import type { Insights, Range } from "@/lib/career/insights";
 
 const BASE = "/career/applications?view=insights";
 const field = "h-9 rounded-lg border border-border bg-surface px-3 text-sm";

@@ -1,6 +1,6 @@
 import type { components } from "@/lib/api/schema";
 
-import { tagColour, type TagColour } from "./tag-colour";
+import { tagColour, type TagColour } from "../tag-colour";
 
 export type GraphNode = components["schemas"]["GraphNodeResponse"];
 export type GraphEdge = components["schemas"]["GraphEdgeResponse"];

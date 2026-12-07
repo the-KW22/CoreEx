@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { CLOSE_REASONS, STAGES, stageLabel, type CloseReason, type Stage } from "@/lib/applications";
+import { CLOSE_REASONS, STAGES, stageLabel, type CloseReason, type Stage } from "@/lib/career/applications";
 import { cn } from "@/lib/utils";
 
 import { moveOnBoard } from "./actions";

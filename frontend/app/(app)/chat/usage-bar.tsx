@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 
-import { formatMoney, untilReset, usagePercent } from "@/lib/chat-usage";
+import { formatMoney, untilReset, usagePercent } from "@/lib/chat/chat-usage";
 import { cn } from "@/lib/utils";
 
 export type Usage = { spentUsd: number; budgetUsd: number; resetsAt: string; available: boolean; ownKey?: boolean };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { Folder } from "./folders";
+import type { Folder } from "../folders";
 import type { GraphNode } from "./graph";
 import { ALL_ITEMS, graphHref, startCollapsed, treeGraph, treeLabel, type FolderNode } from "./graph-tree";
 

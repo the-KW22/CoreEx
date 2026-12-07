@@ -1,5 +1,5 @@
 import type { components } from "@/lib/api/schema";
-import { closeReasonLabel, formatDate, stageLabel, type CloseReason, type Stage } from "@/lib/applications";
+import { closeReasonLabel, formatDate, stageLabel, type CloseReason, type Stage } from "@/lib/career/applications";
 
 type Change = components["schemas"]["Change"];
 

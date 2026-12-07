@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import type { components } from "@/lib/api/schema";
 import { getApi } from "@/lib/api/server";
 import { done } from "@/lib/refresh";
-import type { CloseReason, InterviewKind, Stage } from "@/lib/applications";
+import type { CloseReason, InterviewKind, Stage } from "@/lib/career/applications";
 
 import { restoreItem, trashItem } from "../../items/actions";
 

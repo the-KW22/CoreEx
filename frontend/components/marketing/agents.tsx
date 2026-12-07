@@ -1,6 +1,6 @@
 "use client";
 
-import { phase } from "@/lib/story";
+import { phase } from "@/lib/marketing/story";
 
 import { useReveal } from "./use-reveal";
 

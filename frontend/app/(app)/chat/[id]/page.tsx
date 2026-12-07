@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 
 import { getApi } from "@/lib/api/server";
-import { careerSetup } from "@/lib/chat";
+import { careerSetup } from "@/lib/chat/chat";
 
 import { Conversation } from "../conversation";
 

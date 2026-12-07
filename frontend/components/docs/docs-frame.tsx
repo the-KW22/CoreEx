@@ -8,7 +8,7 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
-import { DOC_PAGES, groupDocPages, neighbours } from "@/lib/docs";
+import { DOC_PAGES, groupDocPages, neighbours } from "@/lib/mcp/docs";
 import { cn } from "@/lib/utils";
 
 import { OnThisPage } from "./on-this-page";

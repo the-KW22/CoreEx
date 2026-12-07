@@ -5,7 +5,7 @@ import { useState, useTransition } from "react";
 import { Alert } from "@/components/alert";
 import { Button } from "@/components/ui/button";
 import type { components } from "@/lib/api/schema";
-import { closeReasonLabel, CLOSE_REASONS, formatDay, STAGES, type CloseReason, type Stage } from "@/lib/applications";
+import { closeReasonLabel, CLOSE_REASONS, formatDay, STAGES, type CloseReason, type Stage } from "@/lib/career/applications";
 
 import { moveApplicationStage, saveApplication, type SaveResult } from "../actions";
 import { Interviews } from "./interviews";

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
-import { formatDay } from "@/lib/applications";
+import { formatDay } from "@/lib/career/applications";
 import type { components } from "@/lib/api/schema";
 import { letterForPdf } from "@/lib/resume/letter";
 import { useResumePdf } from "@/lib/resume/use-resume-pdf";

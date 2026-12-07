@@ -3,7 +3,7 @@
 import { headers } from "next/headers";
 
 import { publicApiClient } from "@/lib/api/client";
-import { requestAccessError, visitorAddress } from "@/lib/request-access";
+import { requestAccessError, visitorAddress } from "@/lib/marketing/request-access";
 
 export type RequestAccessState = { status: "sent" } | { status: "error"; message: string; email: string } | undefined;
 

@@ -2,9 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import type { GraphEdge, Point } from "@/lib/graph";
-import { build, type Placed } from "@/lib/graph-layout";
-import type { CanvasNode } from "@/lib/graph-tree";
+import type { GraphEdge, Point } from "@/lib/graph/graph";
+import { build, type Placed } from "@/lib/graph/graph-layout";
+import type { CanvasNode } from "@/lib/graph/graph-tree";
 
 const positions = (placed: Placed[]) => new Map<string, Point>(placed.map((p) => [p.id, { x: p.x ?? 0, y: p.y ?? 0 }]));
 

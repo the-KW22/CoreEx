@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { phase } from "@/lib/story";
-import { buildGraph, CLUSTERS, placeLabels } from "@/lib/story-graph";
+import { phase } from "@/lib/marketing/story";
+import { buildGraph, CLUSTERS, placeLabels } from "@/lib/marketing/story-graph";
 
 const GRAPH = buildGraph();
 const PAD = 24;

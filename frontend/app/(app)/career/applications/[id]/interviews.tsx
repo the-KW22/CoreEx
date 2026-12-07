@@ -12,7 +12,7 @@ import {
   toInstant,
   toLocalInput,
   type InterviewKind,
-} from "@/lib/applications";
+} from "@/lib/career/applications";
 
 import { deleteTimelineEntry, saveInterview, saveReminder, type SaveResult } from "../actions";
 

@@ -35,7 +35,7 @@ import { activeModule, type Module } from "@/lib/modules";
 import { RAIL_COLLAPSED, RAIL_MAX, dragRail, formatRail, keyRail, type RailState } from "@/lib/prefs";
 import { cn } from "@/lib/utils";
 
-import { clearTrail } from "@/lib/chat-context";
+import { clearTrail } from "@/lib/chat/chat-context";
 import { signOut } from "../actions";
 import { clearAllUnsaved } from "./notes/[id]/recovery";
 import { openPalette } from "./search/command-palette";

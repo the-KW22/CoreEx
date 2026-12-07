@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
-import { recordAction } from "@/lib/chat-context";
+import { recordAction } from "@/lib/chat/chat-context";
 import type { Folder } from "@/lib/folders";
 
 import { FolderSelect } from "../folders/folder-select";

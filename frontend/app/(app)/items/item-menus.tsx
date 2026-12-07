@@ -16,7 +16,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { components } from "@/lib/api/schema";
-import { recordAction } from "@/lib/chat-context";
+import { recordAction } from "@/lib/chat/chat-context";
 import type { Folder } from "@/lib/folders";
 import { itemHref } from "@/lib/items";
 

@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 
-import { type OpenItem, recordAction, setOpenItem, type TrailAction } from "@/lib/chat-context";
+import { type OpenItem, recordAction, setOpenItem, type TrailAction } from "@/lib/chat/chat-context";
 
 // Tells Chat which Item is open, and puts the opening (or the creating) on the session trail. Renders nothing. The title is
 // read once per Item: a refresh of the same page must not record a second opening.

@@ -6,7 +6,7 @@ import { toast } from "sonner";
 
 import { TagBadge } from "@/components/tag-badge";
 import { Button } from "@/components/ui/button";
-import { CLOSE_REASONS, STAGES, type CloseReason, type Stage } from "@/lib/applications";
+import { CLOSE_REASONS, STAGES, type CloseReason, type Stage } from "@/lib/career/applications";
 import type { TagColour } from "@/lib/tag-colour";
 import { cn } from "@/lib/utils";
 

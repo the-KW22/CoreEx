@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { getApi } from "@/lib/api/server";
-import { type ChatStart, careerSetup, noteTitle } from "@/lib/chat";
+import { type ChatStart, careerSetup, noteTitle } from "@/lib/chat/chat";
 
 // A new, empty Chat (of a Career or Application scope when given); its id, or null when the API could not make one.
 export async function createChat(start: ChatStart | null = null): Promise<string | null> {
