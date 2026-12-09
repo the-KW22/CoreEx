@@ -1,19 +1,30 @@
 "use client";
 
+import {
+  DndContext,
+  DragOverlay,
+  MouseSensor,
+  TouchSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+  type DragStartEvent,
+} from "@dnd-kit/core";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { CLOSE_REASONS, STAGES, stageLabel, type CloseReason, type Stage } from "@/lib/career/applications";
 import type { Card } from "@/lib/career/board";
-import { cn } from "@/lib/utils";
 
 import { moveOnBoard } from "./actions";
-import { CardFace, STAGE_DOT } from "./board-card";
+import { CardPreview, DraggableCard } from "./board-card";
+import { Column } from "./board-column";
 
 const UNDO_MS = 5000;
 
-// The Board: one column per Stage. A card is dragged to another column (or moved with its "Move to" menu), the card
+// The Board: one column per Stage. A card is dragged to another column (or moved with its ⋯ menu), the card
 // shows there at once, and the write is sent when the Undo toast closes. The write names the Stage the card was seen
 // in, so a move made elsewhere meanwhile wins and the card snaps back to where it now is.
 // shortcut: a move still inside its Undo window is lost if the tab closes, flush it on pagehide when that bites.
@@ -24,7 +35,7 @@ export function Board({ cards: rows }: { cards: Card[] }) {
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const [closing, setClosing] = useState<{ id: string; title: string } | null>(null);
   const [reason, setReason] = useState<CloseReason>("NOT_SELECTED");
-  const [over, setOver] = useState<Stage | null>(null);
+  const [dragging, setDragging] = useState<string | null>(null);
   const [closedOpen, setClosedOpen] = useState(false);
 
   const stageOf = (id: string) => placed[id] ?? server[id];
@@ -73,12 +84,33 @@ export function Board({ cards: rows }: { cards: Card[] }) {
     else place(id, title, to);
   }
 
+  // A mouse drags after a few pixels; a finger only after a short hold, so a swipe still scrolls the board.
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } }),
+  );
+  const drop = (e: DragEndEvent) => {
+    setDragging(null);
+    const row = rows.find((r) => r.id === e.active.id);
+    if (row && e.over) request(row.id, row.title, e.over.id as Stage);
+  };
+  const lifted = rows.find((r) => r.id === dragging);
+
   return (
-    <div className="grid gap-4">
-      {closing && (
-        <div role="group" aria-label={`Close ${closing.title}`} className="flex flex-wrap items-center gap-2">
-          <label className="flex items-center gap-2 text-sm">
-            Why did {closing.title} close?
+    <DndContext
+      sensors={sensors}
+      onDragStart={(e: DragStartEvent) => setDragging(String(e.active.id))}
+      onDragEnd={drop}
+      onDragCancel={() => setDragging(null)}
+    >
+      <Dialog open={closing !== null} onOpenChange={(open) => !open && setClosing(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Close Application</DialogTitle>
+            <DialogDescription>{closing?.title}</DialogDescription>
+          </DialogHeader>
+          <label className="grid gap-2 text-sm">
+            Why did {closing?.title} close?
             <select
               value={reason}
               onChange={(e) => setReason(e.target.value as CloseReason)}
@@ -91,112 +123,44 @@ export function Board({ cards: rows }: { cards: Card[] }) {
               ))}
             </select>
           </label>
-          <Button
-            type="button"
-            size="sm"
-            onClick={() => {
-              place(closing.id, closing.title, "CLOSED", reason);
-              setClosing(null);
-            }}
-          >
-            Close Application
-          </Button>
-          <Button type="button" size="sm" variant="ghost" onClick={() => setClosing(null)}>
-            Cancel
-          </Button>
-        </div>
-      )}
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={() => setClosing(null)}>
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              onClick={() => {
+                if (closing) place(closing.id, closing.title, "CLOSED", reason);
+                setClosing(null);
+              }}
+            >
+              Close Application
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <div className="flex items-start gap-3 overflow-x-auto pb-2">
         {STAGES.map(({ stage, label }) => {
           const cards = rows.filter((r) => stageOf(r.id) === stage);
           const collapsed = stage === "CLOSED" && !closedOpen;
           return (
-            <section
+            <Column
               key={stage}
-              aria-labelledby={`column-${stage}`}
-              onDragOver={(e) => {
-                e.preventDefault();
-                setOver(stage);
-              }}
-              onDragLeave={() => setOver((now) => (now === stage ? null : now))}
-              onDrop={(e) => {
-                e.preventDefault();
-                setOver(null);
-                const row = rows.find((r) => r.id === e.dataTransfer.getData("text/plain"));
-                if (row) request(row.id, row.title, stage);
-              }}
-              className={cn(
-                "grid content-start gap-2 rounded-[14px] bg-panel p-2",
-                collapsed ? "w-12 shrink-0" : "min-w-60 flex-1",
-                over === stage && "bg-surface",
-              )}
+              stage={stage}
+              label={label}
+              count={cards.length}
+              collapsed={collapsed}
+              onToggle={stage === "CLOSED" ? () => setClosedOpen(!closedOpen) : undefined}
             >
-              <h2 id={`column-${stage}`} className="flex items-center gap-2 px-1 text-sm font-medium">
-                {collapsed ? (
-                  <button
-                    type="button"
-                    aria-expanded={false}
-                    onClick={() => setClosedOpen(true)}
-                    className="mx-auto grid gap-2 py-1 text-muted-foreground [writing-mode:vertical-rl]"
-                  >
-                    {label} · {cards.length}
-                  </button>
-                ) : (
-                  <>
-                    <span aria-hidden="true" className="size-2 rounded-full" style={{ background: STAGE_DOT[stage] }} />
-                    {label}
-                    <span className="font-mono text-xs font-normal text-muted-foreground">{cards.length}</span>
-                    {stage === "CLOSED" && (
-                      <button
-                        type="button"
-                        aria-expanded
-                        onClick={() => setClosedOpen(false)}
-                        className="ml-auto text-xs font-normal text-muted-foreground hover:text-foreground"
-                      >
-                        Hide
-                      </button>
-                    )}
-                  </>
-                )}
-              </h2>
-              {!collapsed && (
-                <ul className="grid max-h-[calc(100vh-18rem)] min-h-16 content-start gap-2 overflow-y-auto">
-                  {cards.length === 0 && <li className="px-1 py-2 text-sm text-muted-foreground">No Applications</li>}
-                  {cards.map((row) => (
-                    <li
-                      key={row.id}
-                      draggable
-                      onDragStart={(e) => {
-                        e.dataTransfer.setData("text/plain", row.id);
-                        e.dataTransfer.effectAllowed = "move";
-                      }}
-                      className="relative grid cursor-grab gap-2 rounded-[10px] border border-border bg-background p-3 hover:border-muted-foreground"
-                    >
-                      <CardFace card={row} />
-                      <select
-                        aria-label={`Move ${row.title} to`}
-                        value=""
-                        onChange={(e) => request(row.id, row.title, e.target.value as Stage)}
-                        className="relative h-8 rounded-lg border border-border bg-surface px-2 text-sm"
-                      >
-                        <option value="" disabled>
-                          Move to…
-                        </option>
-                        {STAGES.filter((s) => s.stage !== stage).map((s) => (
-                          <option key={s.stage} value={s.stage}>
-                            {s.label}
-                          </option>
-                        ))}
-                      </select>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
+              {cards.map((row) => (
+                <DraggableCard key={row.id} card={{ ...row, stage }} onMove={(to) => request(row.id, row.title, to)} />
+              ))}
+            </Column>
           );
         })}
       </div>
-    </div>
+      <DragOverlay>{lifted && <CardPreview card={lifted} />}</DragOverlay>
+    </DndContext>
   );
 }

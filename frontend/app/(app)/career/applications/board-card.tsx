@@ -1,8 +1,19 @@
+"use client";
+
+import { useDraggable } from "@dnd-kit/core";
+import { MoreHorizontalIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { TagBadge } from "@/components/tag-badge";
-import { closeReasonLabel, type Stage } from "@/lib/career/applications";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { STAGES, closeReasonLabel, type Stage } from "@/lib/career/applications";
 import type { Card } from "@/lib/career/board";
 import { cn } from "@/lib/utils";
 
@@ -64,5 +75,56 @@ export function CardFace({ card, menu }: { card: Card; menu?: ReactNode }) {
         {card.stage === "CLOSED" && card.closeReason ? closeReasonLabel(card.closeReason) : card.inStage}
       </p>
     </>
+  );
+}
+
+// The accessible way to move a card, and the only one on a keyboard: the drag itself is pointer and touch.
+function CardMenu({ card, onMove }: { card: Card; onMove: (to: Stage) => void }) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        aria-label={`Actions for ${card.title}`}
+        className="relative -m-1 rounded-md p-1 text-muted-foreground hover:bg-surface hover:text-foreground"
+      >
+        <MoreHorizontalIcon className="size-4" aria-hidden="true" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuLabel>Move to</DropdownMenuLabel>
+        {STAGES.filter((s) => s.stage !== card.stage).map((s) => (
+          <DropdownMenuItem key={s.stage} onSelect={() => onMove(s.stage)}>
+            {s.label}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+// No role or tabindex from dnd-kit: the card already holds a link and a menu, and a draggable button around them
+// would be a nested control. Keyboard users move cards with the menu.
+export function DraggableCard({ card, onMove }: { card: Card; onMove: (to: Stage) => void }) {
+  const { setNodeRef, listeners, isDragging } = useDraggable({ id: card.id });
+  return (
+    <li
+      ref={setNodeRef}
+      {...listeners}
+      className={cn(
+        "relative grid cursor-grab gap-2 rounded-[10px] border border-border bg-background p-3 hover:border-muted-foreground",
+        isDragging && "opacity-40",
+      )}
+    >
+      <CardFace card={card} menu={<CardMenu card={card} onMove={onMove} />} />
+    </li>
+  );
+}
+
+// What follows the pointer: three facts at most.
+export function CardPreview({ card }: { card: Card }) {
+  return (
+    <div className="grid w-60 cursor-grabbing gap-1 rounded-[10px] border border-border bg-surface-raised p-3 shadow-lg">
+      <span className="truncate text-xs text-muted-foreground">{card.company}</span>
+      <span className="font-medium leading-snug">{card.title}</span>
+      <span className="text-xs text-muted-foreground">{card.location || card.inStage}</span>
+    </div>
   );
 }
