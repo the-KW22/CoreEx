@@ -1,15 +1,15 @@
 "use client";
 
-import Link from "next/link";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { CLOSE_REASONS, STAGES, stageLabel, type CloseReason, type Stage } from "@/lib/career/applications";
+import type { Card } from "@/lib/career/board";
 import { cn } from "@/lib/utils";
 
 import { moveOnBoard } from "./actions";
-import type { Group } from "./applications-list";
+import { CardFace, STAGE_DOT } from "./board-card";
 
 const UNDO_MS = 5000;
 
@@ -17,8 +17,7 @@ const UNDO_MS = 5000;
 // shows there at once, and the write is sent when the Undo toast closes. The write names the Stage the card was seen
 // in, so a move made elsewhere meanwhile wins and the card snaps back to where it now is.
 // shortcut: a move still inside its Undo window is lost if the tab closes, flush it on pagehide when that bites.
-export function Board({ groups }: { groups: Group[] }) {
-  const rows = groups.flatMap((g) => g.items.map((row) => ({ ...row, stage: g.stage })));
+export function Board({ cards: rows }: { cards: Card[] }) {
   const server = Object.fromEntries(rows.map((r) => [r.id, r.stage])) as Record<string, Stage>;
   // Where the User put a card, until the server has it there (or refused).
   const [placed, setPlaced] = useState<Record<string, Stage>>({});
@@ -26,6 +25,7 @@ export function Board({ groups }: { groups: Group[] }) {
   const [closing, setClosing] = useState<{ id: string; title: string } | null>(null);
   const [reason, setReason] = useState<CloseReason>("NOT_SELECTED");
   const [over, setOver] = useState<Stage | null>(null);
+  const [closedOpen, setClosedOpen] = useState(false);
 
   const stageOf = (id: string) => placed[id] ?? server[id];
   const without = (all: Record<string, Stage>, id: string) => Object.fromEntries(Object.entries(all).filter(([key]) => key !== id));
@@ -107,9 +107,10 @@ export function Board({ groups }: { groups: Group[] }) {
         </div>
       )}
 
-      <div className="grid auto-cols-[minmax(14rem,1fr)] grid-flow-col gap-3 overflow-x-auto pb-2">
+      <div className="flex items-start gap-3 overflow-x-auto pb-2">
         {STAGES.map(({ stage, label }) => {
           const cards = rows.filter((r) => stageOf(r.id) === stage);
+          const collapsed = stage === "CLOSED" && !closedOpen;
           return (
             <section
               key={stage}
@@ -126,50 +127,72 @@ export function Board({ groups }: { groups: Group[] }) {
                 if (row) request(row.id, row.title, stage);
               }}
               className={cn(
-                "grid content-start gap-2 rounded-[10px] border border-border p-2",
+                "grid content-start gap-2 rounded-[14px] bg-panel p-2",
+                collapsed ? "w-12 shrink-0" : "min-w-60 flex-1",
                 over === stage && "bg-surface",
               )}
             >
-              <h2 id={`column-${stage}`} className="px-1 text-sm font-medium text-muted-foreground">
-                {label} <span className="font-normal">({cards.length})</span>
-              </h2>
-              <ul className="grid min-h-16 content-start gap-2">
-                {cards.map((row) => (
-                  <li
-                    key={row.id}
-                    draggable
-                    onDragStart={(e) => {
-                      e.dataTransfer.setData("text/plain", row.id);
-                      e.dataTransfer.effectAllowed = "move";
-                    }}
-                    className="grid cursor-grab gap-2 rounded-[10px] border border-border bg-background px-3 py-2"
+              <h2 id={`column-${stage}`} className="flex items-center gap-2 px-1 text-sm font-medium">
+                {collapsed ? (
+                  <button
+                    type="button"
+                    aria-expanded={false}
+                    onClick={() => setClosedOpen(true)}
+                    className="mx-auto grid gap-2 py-1 text-muted-foreground [writing-mode:vertical-rl]"
                   >
-                    <Link href={`/career/applications/${row.id}`} draggable={false} className="grid min-w-0 gap-1">
-                      <span className="truncate font-medium" title={row.title}>
-                        {row.title}
-                      </span>
-                      <span className={cn("truncate text-sm text-muted-foreground", row.due && "font-medium text-foreground")}>
-                        {row.due ? `Needs you: ${row.next}` : row.next}
-                      </span>
-                    </Link>
-                    <select
-                      aria-label={`Move ${row.title} to`}
-                      value=""
-                      onChange={(e) => request(row.id, row.title, e.target.value as Stage)}
-                      className="h-8 rounded-lg border border-border bg-surface px-2 text-sm"
+                    {label} · {cards.length}
+                  </button>
+                ) : (
+                  <>
+                    <span aria-hidden="true" className="size-2 rounded-full" style={{ background: STAGE_DOT[stage] }} />
+                    {label}
+                    <span className="font-mono text-xs font-normal text-muted-foreground">{cards.length}</span>
+                    {stage === "CLOSED" && (
+                      <button
+                        type="button"
+                        aria-expanded
+                        onClick={() => setClosedOpen(false)}
+                        className="ml-auto text-xs font-normal text-muted-foreground hover:text-foreground"
+                      >
+                        Hide
+                      </button>
+                    )}
+                  </>
+                )}
+              </h2>
+              {!collapsed && (
+                <ul className="grid max-h-[calc(100vh-18rem)] min-h-16 content-start gap-2 overflow-y-auto">
+                  {cards.length === 0 && <li className="px-1 py-2 text-sm text-muted-foreground">No Applications</li>}
+                  {cards.map((row) => (
+                    <li
+                      key={row.id}
+                      draggable
+                      onDragStart={(e) => {
+                        e.dataTransfer.setData("text/plain", row.id);
+                        e.dataTransfer.effectAllowed = "move";
+                      }}
+                      className="relative grid cursor-grab gap-2 rounded-[10px] border border-border bg-background p-3 hover:border-muted-foreground"
                     >
-                      <option value="" disabled>
-                        Move to…
-                      </option>
-                      {STAGES.filter((s) => s.stage !== stage).map((s) => (
-                        <option key={s.stage} value={s.stage}>
-                          {s.label}
+                      <CardFace card={row} />
+                      <select
+                        aria-label={`Move ${row.title} to`}
+                        value=""
+                        onChange={(e) => request(row.id, row.title, e.target.value as Stage)}
+                        className="relative h-8 rounded-lg border border-border bg-surface px-2 text-sm"
+                      >
+                        <option value="" disabled>
+                          Move to…
                         </option>
-                      ))}
-                    </select>
-                  </li>
-                ))}
-              </ul>
+                        {STAGES.filter((s) => s.stage !== stage).map((s) => (
+                          <option key={s.stage} value={s.stage}>
+                            {s.label}
+                          </option>
+                        ))}
+                      </select>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </section>
           );
         })}

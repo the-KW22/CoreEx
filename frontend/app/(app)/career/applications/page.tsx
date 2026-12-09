@@ -3,7 +3,8 @@ import Link from "next/link";
 import { PageGone, Pager } from "@/components/pager";
 import type { components } from "@/lib/api/schema";
 import { getApi, timezoneCookie } from "@/lib/api/server";
-import { STAGES, stageLabel } from "@/lib/career/applications";
+import { stageLabel } from "@/lib/career/applications";
+import { toCard } from "@/lib/career/board";
 import { dayIn, isDate, safeZone } from "@/lib/career/calendar";
 import { insights } from "@/lib/career/insights";
 import { pageInfo } from "@/lib/pages";
@@ -135,11 +136,10 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/car
     else all.push({ stage: application.stage, label: stageLabel(application.stage), items: [row] });
     return all;
   }, []);
-  // The Board has a column for every Stage, empty or not.
-  const columns = STAGES.map(({ stage, label }) => groups.find((g) => g.stage === stage) ?? { stage, label, items: [] });
+  const cards = items.map((a) => toCard(a, result.data.tags[a.id] ?? [], now));
 
   return (
-    <div className={cn("mx-auto grid gap-8", board ? "max-w-7xl" : "max-w-5xl")}>
+    <div className={cn("mx-auto grid gap-8", board ? "max-w-none" : "max-w-5xl")}>
       <Chrome view={view} needsYou={needsYou} />
 
       {total === 0 && !needsYou ? (
@@ -149,7 +149,7 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/car
       ) : items.length === 0 ? (
         <PageGone first={`${BASE}${filter}`} />
       ) : board ? (
-        <Board groups={columns} />
+        <Board cards={cards} />
       ) : (
         <ApplicationsList groups={groups} tags={(tags?.data?.items ?? []).map((t) => ({ id: t.id, name: t.name }))} />
       )}
