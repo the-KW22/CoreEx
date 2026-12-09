@@ -20,7 +20,7 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } fr
 import { viewingFolderId } from "@/lib/folders";
 import { itemHref, TYPE_LOOK } from "@/lib/items";
 
-import { openUpload } from "../assets/uploads";
+import { openUpload } from "@/components/items/uploads";
 import { createNote } from "../notes/actions";
 import type { QuickHit } from "./actions";
 

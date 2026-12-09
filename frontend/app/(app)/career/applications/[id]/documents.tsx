@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import type { components } from "@/lib/api/schema";
 import { formatBytes } from "@/lib/items";
 
-import { uploadFiles } from "../../../assets/upload-files";
+import { uploadFiles } from "@/components/items/upload-files";
 import { attachDocument, detachDocument, documentUrl } from "../actions";
 
 type Document = components["schemas"]["DocumentResponse"];

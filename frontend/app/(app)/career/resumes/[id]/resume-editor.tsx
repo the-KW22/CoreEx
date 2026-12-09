@@ -1,15 +1,11 @@
 "use client";
 
-import { ChevronDownIcon, ChevronLeftIcon, LockIcon, LockOpenIcon, PlusIcon, Redo2Icon, Undo2Icon, XIcon } from "lucide-react";
-import Link from "next/link";
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { parseCss, partOf } from "@/lib/resume/custom-css";
-import { fitToPage, intendedPages, LIMITS } from "@/lib/resume/fit";
-import { createMeasurer } from "@/lib/resume/measure";
+import { intendedPages } from "@/lib/resume/fit";
 import type { Template } from "@/lib/resume/blocks";
 import { cn } from "@/lib/utils";
 import { checkResume } from "@/lib/resume/check";
@@ -38,23 +34,14 @@ import { History } from "./history";
 import { PhotoSection } from "./photo";
 import { ImproveProvider, Locked, RichText } from "./rich-text";
 import { Sections } from "./sections";
+import { ContactCard } from "./contact-card";
+import { cardsFor, focusField } from "./fields";
+import { type Mode, ResumeHeader } from "./resume-header";
+import { useFit } from "./use-fit";
 import { DEFAULT_TITLES, type Action, init, reduce, type ResumeDocument } from "./store";
 
 const DEBOUNCE_MS = 1000;
 const STORE_MS = 300;
-const input = "h-9 w-full rounded-lg border border-border bg-surface px-3";
-
-const CONTACT = [
-  { field: "name", label: "Name", autoComplete: "name" },
-  { field: "headline", label: "Headline", autoComplete: "organization-title" },
-  { field: "email", label: "Email", autoComplete: "email" },
-  { field: "phone", label: "Phone", autoComplete: "tel" },
-  { field: "location", label: "Location", autoComplete: "address-level2" },
-  { field: "website", label: "Website", autoComplete: "url" },
-] as const;
-
-const MODES = ["write", "design", "check", "history"] as const;
-
 // The Resume editor, Write mode: contact details and the summary, saved as you type. The text stays in the browser
 // until it is saved, so a closed tab or an unreachable API loses nothing.
 export function ResumeEditor({
@@ -73,19 +60,14 @@ export function ResumeEditor({
   // Bumped when the stored Resume replaces the text, so the rich text field starts again from it.
   const [generation, setGeneration] = useState(0);
   const [notice, setNotice] = useState("");
-  // Why Fit to page could not fit the Resume. It is shown in the overflow banner beside the page, not up here.
-  const [fitNote, setFitNote] = useState("");
   const [reviews, setReviews] = useState<Review[]>([]);
   const [locked, setLocked] = useState(initial.locked);
-  const [mode, setMode] = useState<"write" | "design" | "check" | "history">("write");
+  const [mode, setMode] = useState<Mode>("write");
   // An earlier version looked at in the page preview (the Resume itself is not changed), and a counter that tells History
   // to read its list again.
   const [viewing, setViewing] = useState<{ id: string; doc: ResumeDocument } | null>(null);
   const [historyRefresh, setHistoryRefresh] = useState(0);
   const [restoring, setRestoring] = useState(false);
-  const [fitting, setFitting] = useState(false);
-  // The Folder, Tags and Backlinks, folded away until asked for.
-  const [details, setDetails] = useState(false);
   // Cards and entries the User opened or closed. Anything not in here keeps its default.
   const [overrides, setOverrides] = useState<Record<string, boolean>>({});
   // The photo picture for an Asset id, once it has been fetched (null: it cannot be shown).
@@ -169,14 +151,6 @@ export function ResumeEditor({
     }
   }
 
-  // Puts the cursor in the field the reference names, once the form is on screen.
-  function focusField(ref: string) {
-    const field = document.querySelector<HTMLElement>(`[data-field="${CSS.escape(ref)}"]`);
-    if (!field) return;
-    field.scrollIntoView({ block: "center" });
-    (field.querySelector<HTMLElement>("[contenteditable=true]") ?? field).focus();
-  }
-
   // The open state of the cards and entries, shared with the form below.
   const openState = useMemo<OpenState>(
     () => ({
@@ -198,6 +172,7 @@ export function ResumeEditor({
     };
   }, [photoId]);
   const photoSrc = photoId && loadedPhoto?.id === photoId ? loadedPhoto.src : null;
+  const { fit, fitting, fitNote } = useFit(state.doc, photoSrc, dispatch, setNotice);
 
   // Looks at an earlier version in the page preview; null stops looking.
   async function view(versionId: string | null) {
@@ -237,34 +212,6 @@ export function ResumeEditor({
     }
   }
 
-  // Squeezes the Resume back onto the pages it means to have, within limits, or says it cannot and changes nothing.
-  async function fit() {
-    setFitting(true);
-    setNotice("");
-    setFitNote("");
-    const measurer = createMeasurer(photoSrc);
-    try {
-      const pages = intendedPages(doc);
-      const result = await fitToPage(doc, measurer.pagesFor);
-      if (!result) {
-        setFitNote(
-          `This Resume does not fit on ${pages === 1 ? "one page" : `${pages} pages`} even with compact density, ${LIMITS.margin} pt margins and ${LIMITS.fontSize} pt text, so nothing was changed. Add a page, or shorten the text.`,
-        );
-      } else if (Object.keys(result.patch).length > 0) {
-        dispatch({ type: "design", patch: result.patch });
-        const { density, margin, fontSize } = result.patch;
-        setNotice(
-          `Fitted to ${pages === 1 ? "one page" : `${pages} pages`}: ${[density && "compact density", margin !== undefined && `${margin} pt margins`, fontSize !== undefined && `${fontSize} pt text`].filter(Boolean).join(", ")}.`,
-        );
-      }
-    } catch {
-      setNotice("Could not fit the page. Try again.");
-    } finally {
-      measurer.close();
-      setFitting(false);
-    }
-  }
-
   // The custom rules: text with problems is kept apart (and shown with them); fine text goes into the document.
   const css = draft ?? state.doc.metadata.customCss;
   function changeCss(text: string) {
@@ -286,19 +233,6 @@ export function ResumeEditor({
     requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-field="custom-css"]')?.focus());
   }
 
-  // The cards and entries a reference sits in: they must be open before its field can be reached.
-  function cardsFor(ref: string): string[] {
-    if (ref.startsWith("basics.")) return ["card:contact"];
-    if (ref === "summary") return ["card:summary"];
-    if (ref.startsWith("section:")) return [`card:${ref}`];
-    const entryId = /^entry:([^:]+)/.exec(ref)?.[1];
-    const roleId = /^role:([^:]+)/.exec(ref)?.[1];
-    const hit = doc.sections.flatMap((s) => s.entries.map((entry) => ({ section: s, entry }))).find(
-      ({ entry }) => entry.id === entryId || entry.roles.some((role) => role.id === roleId),
-    );
-    return hit ? [`card:section:${hit.section.id}`, `entry:${hit.entry.id}`] : [];
-  }
-
   // A click on the page: jump to the field it came from. From Design mode the form comes back first.
   function select(ref: string) {
     if (picking) return pick(ref);
@@ -308,7 +242,7 @@ export function ResumeEditor({
       setCandidate(null);
       setViewing(null);
     }
-    const keys = cardsFor(ref);
+    const keys = cardsFor(doc, ref);
     if (keys.length > 0) openState.reveal(keys);
     // The form is drawn after the cards open, so the field is looked for on the next frame.
     requestAnimationFrame(() => focusField(ref));
@@ -346,6 +280,18 @@ export function ResumeEditor({
     setGeneration((g) => g + 1);
     clearUnsaved(id, session);
     setNotice("This Resume was changed in another tab. Your text is kept as a new Resume ending in (mine), and the latest version is loaded.");
+  }
+
+  // The server applied an AI change: load it, unless this tab has moved on since asking.
+  function applied(value: { title: string; doc: ResumeDocument; version: number }) {
+    if (latest.current.status !== "saved" || latest.current.version !== value.version - 1) {
+      void keepMineAndReload();
+      return;
+    }
+    dispatch({ type: "load", title: value.title, doc: value.doc, version: value.version });
+    setGeneration((g) => g + 1);
+    setHistoryRefresh((n) => n + 1);
+    clearUnsaved(id, session);
   }
 
   // Every change: save soon, and keep the text in the browser meanwhile.
@@ -399,7 +345,6 @@ export function ResumeEditor({
     () => (viewing ? viewing.doc : candidate ? { ...doc, metadata: { ...doc.metadata, template: candidate } } : doc),
     [doc, candidate, viewing],
   );
-  const unsavedLabel = state.status === "error" ? "Not saved" : state.status === "saving" ? "Saving…" : state.status === "unsaved" ? "Unsaved changes" : "Saved";
   // The jump list: the editor's cards in the order they are drawn.
   const jumps = [
     { key: "card:contact", label: "Contact" },
@@ -411,88 +356,25 @@ export function ResumeEditor({
   return (
     <OpenContext.Provider value={openState}>
     <div className="mx-auto grid max-w-7xl gap-6" onKeyDown={onKeyDown}>
-      <header className="grid gap-3 border-b border-border pb-4">
-        <Link href={initial.kind === "CV" ? "/career/cv" : "/career/resumes"} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-          <ChevronLeftIcon aria-hidden className="size-4" />
-          {initial.kind === "CV" ? "CV" : "Resumes"}
-        </Link>
-        <div className="flex flex-wrap items-center gap-3">
-          <label className="min-w-0 flex-1">
-            <span className="sr-only">{initial.kind === "CV" ? "CV name" : "Resume name"}</span>
-            <input
-              value={state.title}
-              disabled={locked}
-              maxLength={200}
-              onChange={(e) => dispatch({ type: "title", value: e.target.value })}
-              className="h-11 w-full rounded-lg border border-transparent bg-transparent px-2 text-2xl font-semibold tracking-tight hover:border-border focus:border-link"
-            />
-          </label>
-          <p role="status" className="text-sm text-muted-foreground">
-            {unsavedLabel}
-          </p>
-          {state.status === "error" && (
-            <Button type="button" variant="outline" size="sm" onClick={() => void flush()}>
-              Retry
-            </Button>
-          )}
-          <Button type="button" variant="outline" size="icon" aria-label="Undo" disabled={locked || state.past.length === 0} onClick={undo}>
-            <Undo2Icon aria-hidden />
-          </Button>
-          <Button type="button" variant="outline" size="icon" aria-label="Redo" disabled={locked || state.future.length === 0} onClick={redo}>
-            <Redo2Icon aria-hidden />
-          </Button>
-          <Button type="button" variant="outline" size="sm" onClick={() => void toggleLock()}>
-            {locked ? <LockOpenIcon aria-hidden /> : <LockIcon aria-hidden />}
-            {locked ? "Unlock" : "Lock"}
-          </Button>
-        </div>
-        {locked && (
-          <p className="rounded-lg border border-border bg-surface px-3 py-2 text-sm">
-            This Resume is locked. Unlock it to change it.
-          </p>
-        )}
-        <Collapsible open={details} onOpenChange={setDetails} className="grid gap-3">
-          <div>
-            <CollapsibleTrigger asChild>
-              <Button type="button" variant="ghost" size="sm">
-                <ChevronDownIcon aria-hidden className={cn("transition-transform", !details && "-rotate-90")} />
-                Details
-              </Button>
-            </CollapsibleTrigger>
-          </div>
-          <CollapsibleContent className="grid gap-3">
-            <section aria-label="Folder and Tags" className="flex flex-wrap items-start gap-x-8 gap-y-3 text-sm">
-              {organise}
-            </section>
-            {backlinks}
-          </CollapsibleContent>
-        </Collapsible>
-        {notice && (
-          <p role="status" className="rounded-lg border border-border bg-surface px-3 py-2 text-sm">
-            {notice}
-          </p>
-        )}
-        <nav aria-label="Mode" className="-mb-px flex gap-1 text-sm">
-          {MODES.map((m) => (
-            <button
-              key={m}
-              type="button"
-              aria-current={mode === m ? "page" : undefined}
-              onClick={() => {
-                setMode(m);
-                if (m !== "design") setCandidate(null);
-                if (m !== "history") setViewing(null);
-              }}
-              className={cn(
-                "-mb-px border-b-2 px-3 py-2 text-muted-foreground hover:text-foreground",
-                mode === m ? "border-link font-medium text-foreground" : "border-transparent",
-              )}
-            >
-              {m === "write" ? "Write" : m === "design" ? "Design" : m === "check" ? "Check" : "History"}
-            </button>
-          ))}
-        </nav>
-      </header>
+      <ResumeHeader
+        kind={initial.kind}
+        state={state}
+        locked={locked}
+        notice={notice}
+        mode={mode}
+        organise={organise}
+        backlinks={backlinks}
+        onTitle={(value) => dispatch({ type: "title", value })}
+        onRetry={() => void flush()}
+        onUndo={undo}
+        onRedo={redo}
+        onToggleLock={() => void toggleLock()}
+        onMode={(m) => {
+          setMode(m);
+          if (m !== "design") setCandidate(null);
+          if (m !== "history") setViewing(null);
+        }}
+      />
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-0">
         {/* Every grid item in the editor may shrink: a collapsed entry's one-line (truncated) summary would otherwise
@@ -507,65 +389,9 @@ export function ResumeEditor({
             ))}
           </nav>
         )}
-        <ImproveProvider value={{ id, version: state.version, ready: state.status === "saved" && !locked && !viewing, applied: (value) => {
-          if (latest.current.status !== "saved" || latest.current.version !== value.version - 1) {
-            void keepMineAndReload();
-            return;
-          }
-          dispatch({ type: "load", title: value.title, doc: value.doc, version: value.version });
-          setGeneration((g) => g + 1); setHistoryRefresh((n) => n + 1); clearUnsaved(id, session);
-        } }}><Locked value={locked}>
+        <ImproveProvider value={{ id, version: state.version, ready: state.status === "saved" && !locked && !viewing, applied }}><Locked value={locked}>
         <fieldset disabled={locked} className={cn("m-0 grid min-w-0 content-start gap-6 border-0 p-0", mode !== "write" && "hidden")}>
-          <EditorCard cardKey="card:contact" label="Contact details" title={<h2 className="min-w-0 flex-1 text-lg font-semibold">Contact details</h2>}>
-            <div className="grid gap-3 sm:grid-cols-2">
-              {CONTACT.map(({ field, label, autoComplete }) => (
-                <label key={field} className="grid gap-1 text-sm font-medium">
-                  {label}
-                  <input
-                    data-field={`basics.${field}`}
-                    value={doc.basics[field]}
-                    autoComplete={autoComplete}
-                    maxLength={200}
-                    onChange={(e) => dispatch({ type: "basic", field, value: e.target.value })}
-                    className={input}
-                  />
-                </label>
-              ))}
-            </div>
-            <ul className="grid gap-2" aria-label="Custom details">
-              {doc.basics.customFields.map((f, i) => (
-                <li key={i} className="flex items-end gap-2">
-                  <label className="grid flex-1 gap-1 text-sm font-medium">
-                    Label
-                    <input
-                      value={f.label}
-                      maxLength={100}
-                      onChange={(e) => dispatch({ type: "field", index: i, part: "label", value: e.target.value })}
-                      className={input}
-                    />
-                  </label>
-                  <label className="grid flex-1 gap-1 text-sm font-medium">
-                    Value
-                    <input
-                      value={f.value}
-                      maxLength={200}
-                      onChange={(e) => dispatch({ type: "field", index: i, part: "value", value: e.target.value })}
-                      className={input}
-                    />
-                  </label>
-                  <Button type="button" variant="outline" size="icon" aria-label={`Remove custom detail ${i + 1}`} onClick={() => act({ type: "removeField", index: i })}>
-                    <XIcon aria-hidden />
-                  </Button>
-                </li>
-              ))}
-            </ul>
-            <div>
-              <Button type="button" variant="outline" size="sm" onClick={() => dispatch({ type: "addField" })}>
-                <PlusIcon aria-hidden />
-                Add a detail
-              </Button>
-            </div>
-          </EditorCard>
+          <ContactCard basics={doc.basics} dispatch={dispatch} act={act} />
 
           <EditorCard cardKey="card:photo" label="Photo" title={<h2 className="min-w-0 flex-1 text-lg font-semibold">Photo</h2>}>
             <PhotoSection photo={doc.basics.photo} photoSrc={photoSrc} dispatch={dispatch} />
@@ -594,11 +420,7 @@ export function ResumeEditor({
         {mode === "check" && <div className="grid min-w-0 content-start gap-6"><Check score={checks.score} issues={checks.issues} locked={locked} select={select}
           ignore={(id, ignored) => dispatch({ type: "ignoreCheck", id, ignored })}
           fix={(issue) => { if (issue.fix === "font") dispatch({ type: "design", patch: { fontSize: 9 } }); }} /><JobMatch doc={doc} locked={locked} ignore={(id, ignored) => dispatch({ type: "ignoreCheck", id, ignored })} />
-          <AiReview id={id} version={state.version} ready={state.status === "saved" && !locked} doc={doc} reviews={reviews} setReviews={setReviews} applied={(value) => {
-            if (latest.current.status !== "saved" || latest.current.version !== value.version - 1) { void keepMineAndReload(); return; }
-            dispatch({ type: "load", title: value.title, doc: value.doc, version: value.version });
-            setGeneration((g) => g + 1); setHistoryRefresh((n) => n + 1); clearUnsaved(id, session);
-          }} /></div>}
+          <AiReview id={id} version={state.version} ready={state.status === "saved" && !locked} doc={doc} reviews={reviews} setReviews={setReviews} applied={applied} /></div>}
         {mode === "history" && (
           <div className="grid min-w-0 content-start gap-6">
             <History

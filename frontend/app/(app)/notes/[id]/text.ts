@@ -54,3 +54,7 @@ export function withHeading(body: string, title: string): string {
   // An empty Note gets a second line too, so there is somewhere to write under the heading.
   return `# ${text}\n${body}`;
 }
+
+// A Note's text as the editor holds it.
+export type Text = { title: string; body: string };
+export const same = (a: Text, b: Text) => a.title === b.title && a.body === b.body;

@@ -1,5 +1,5 @@
-import { importNotes } from "../notes/actions";
-import { finishUpload, startUpload } from "./actions";
+import { importNotes } from "@/app/(app)/notes/actions";
+import { finishUpload, startUpload } from "@/app/(app)/assets/actions";
 
 export type Outcome = {
   name: string;

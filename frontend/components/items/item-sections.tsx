@@ -4,7 +4,7 @@ import Link from "next/link";
 import { getApi } from "@/lib/api/server";
 import { itemHref } from "@/lib/items";
 
-import { GraphCanvas } from "../graph/graph-canvas";
+import { GraphCanvas } from "@/app/(app)/graph/graph-canvas";
 
 
 // The parts of an Item's page that every Item has, whether it is a Note or an Asset.

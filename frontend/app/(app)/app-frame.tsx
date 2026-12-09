@@ -16,7 +16,7 @@ import { CareerPanel } from "./career/career-panel";
 import { ChatDock } from "./chat/chat-dock";
 import { KbPanel } from "./kb-panel";
 import { Rail, railButton } from "./rail";
-import { Uploads } from "./assets/uploads";
+import { Uploads } from "@/components/items/uploads";
 import { CommandPalette, openPalette } from "./search/command-palette";
 
 type Props = {
