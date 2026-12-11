@@ -57,7 +57,7 @@ export function CardFace({ card, menu }: { card: Card; menu?: ReactNode }) {
       </Link>
       {card.location && <p className="truncate text-xs text-muted-foreground">{card.location}</p>}
       {card.badge && (
-        <p className={cn("w-fit max-w-full truncate rounded-md px-2 py-0.5 text-xs font-medium", BADGE[card.badge.tone])}>
+        <p className={cn("w-fit max-w-full rounded-md px-2 py-0.5 text-xs font-medium", BADGE[card.badge.tone])}>
           {card.badge.label}
         </p>
       )}

@@ -33,7 +33,7 @@ export function Column({
       aria-labelledby={`column-${stage}`}
       className={cn(
         "grid content-start gap-2 rounded-[14px] bg-panel p-2 ring-2 ring-transparent transition-colors",
-        collapsed ? "w-12 shrink-0" : "min-w-60 flex-1",
+        collapsed ? "sticky right-0 z-10 w-12 shrink-0 self-stretch" : "min-w-52 flex-1",
         isOver && "bg-surface ring-(--link)",
       )}
     >
@@ -67,7 +67,7 @@ export function Column({
         )}
       </h2>
       {!collapsed && (
-        <ul className="grid max-h-[calc(100vh-18rem)] min-h-16 content-start gap-2 overflow-y-auto">
+        <ul className="grid grid-cols-1 max-h-[calc(100vh-18rem)] min-h-16 content-start gap-2 overflow-y-auto overflow-x-hidden">
           {count === 0 && <li className="px-1 py-2 text-sm text-muted-foreground">No Applications</li>}
           {children}
         </ul>
