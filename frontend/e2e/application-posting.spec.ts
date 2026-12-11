@@ -63,7 +63,7 @@ test("a Note's mention of an Application becomes a Backlink, and Search finds th
   await page.keyboard.press("Control+End");
   await page.keyboard.type(`Phone screen for ${title} went well`);
   await expectSaved(page);
-  await page.goto("/career/applications");
+  await page.goto("/career/applications?view=list");
   await page.getByRole("link", { name: new RegExp(title) }).click();
   const section = page.getByRole("region", { name: /Mentioned without a Link/ });
   await expect(section.getByRole("link", { name: noteTitle })).toBeVisible();

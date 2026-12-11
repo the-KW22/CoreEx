@@ -179,7 +179,7 @@ test("the Applications list is grouped by Stage with a Needs you filter, and the
   await expect(card).toContainText("Needs you now.");
   await expectNoViolations(page);
 
-  await page.goto("/career/applications");
+  await page.goto("/career/applications?view=list");
   const row = page.getByRole("link", { name: new RegExp(`Planner at ${company}`) });
   await expect(page.getByRole("heading", { name: "Saved", level: 2 })).toBeVisible();
   await expect(row).toContainText("Needs you: Apply");
@@ -195,7 +195,7 @@ test("the Applications list is grouped by Stage with a Needs you filter, and the
   await expect(page.getByRole("region", { name: "Next step" })).toContainText("Waiting");
   await page.goto("/career/applications?needs=1");
   await expect(page.getByRole("link", { name: new RegExp(`Planner at ${company}`) })).toHaveCount(0);
-  await page.goto("/career/applications");
+  await page.goto("/career/applications?view=list");
   await expect(page.getByRole("link", { name: new RegExp(`Planner at ${company}`) })).toContainText("Waiting");
 });
 
@@ -204,7 +204,7 @@ test("several Applications are selected with a range and moved, tagged and trash
   const stamp = Date.now();
   const names = [1, 2, 3].map((n) => `Golf${n} ${stamp}`);
   for (const company of names) await newApplication(page, company, "Dev");
-  await page.goto("/career/applications");
+  await page.goto("/career/applications?view=list");
   const box = (n: number) => page.getByRole("checkbox", { name: `Select Dev at ${names[n - 1]}` });
   const bar = page.getByRole("region", { name: "Bulk actions" });
 
@@ -266,50 +266,49 @@ test("the Board moves a card by drag or menu, Undo sends nothing, and a move mad
   for (const company of names) await newApplication(page, company, "Dev");
   await page.goto("/career/applications?view=board");
   const column = (stage: string) => page.getByRole("region", { name: new RegExp(`^${stage}`) });
-  const card = (n: number, stage: string) =>
-    column(stage).locator("li[draggable=true]").filter({ hasText: `Dev at ${names[n]}` });
-  const toast = (n: number, stage: string) => page.getByText(`Moved Dev at ${names[n]} to ${stage}`);
-  const grab = { sourcePosition: { x: 4, y: 4 } }; // the card's padding, not its link or menu
+  const card = (n: number, stage: string) => column(stage).getByRole("listitem").filter({ hasText: names[n] });
   await expect(card(0, "Saved")).toBeVisible();
+  await expect(card(0, "Saved")).toContainText("Today");
   await expectNoViolations(page);
 
-  // Drag shows the move at once; Undo before the toast closes means nothing is ever sent.
-  await card(0, "Saved").dragTo(column("Applied"), grab);
+  // A mouse drag shows the move at once; Undo before the toast closes means nothing is ever sent.
+  const from = (await card(0, "Saved").boundingBox())!;
+  const to = (await column("Applied").boundingBox())!;
+  await page.mouse.move(from.x + 8, from.y + 8);
+  await page.mouse.down();
+  await page.mouse.move(to.x + 40, to.y + 60, { steps: 12 });
+  await page.mouse.up();
   await expect(card(0, "Applied")).toBeVisible();
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(card(0, "Saved")).toBeVisible();
-  await expect(toast(0, "Applied")).toBeHidden();
   await page.waitForTimeout(6000);
   await page.reload();
   await expect(card(0, "Saved")).toBeVisible();
 
-  // Left alone, the write goes when the toast closes.
-  await card(0, "Saved").dragTo(column("Applied"), grab);
-  await expect(toast(0, "Applied")).toBeHidden({ timeout: 15000 });
+  // The keyboard moves a card with its menu; left alone, the write goes when the toast closes.
+  await card(0, "Saved").getByRole("button", { name: /^Actions for Dev, / }).press("Enter");
+  await page.getByRole("menuitem", { name: "Applied" }).press("Enter");
+  await expect(card(0, "Applied")).toBeVisible();
+  await expect(page.getByText(/^Moved Dev, .* to Applied$/)).toBeHidden({ timeout: 15000 });
   await page.reload();
   await expect(card(0, "Applied")).toBeVisible();
   await expect(card(0, "Applied")).toContainText("Waiting");
 
-  // The keyboard moves a card with its Move to menu.
-  await page.getByLabel(`Move Dev at ${names[1]} to`).selectOption("SCREENING");
-  await expect(card(1, "Screening")).toBeVisible();
-  await expect(toast(1, "Screening")).toBeHidden({ timeout: 15000 });
-  await page.reload();
-  await expect(card(1, "Screening")).toBeVisible();
-
-  // Dropping on Closed asks why first.
-  // Closed sits off the right edge of a narrow window, so the drag is replayed as its two events.
-  const transfer = await page.evaluateHandle(() => new DataTransfer());
-  await card(2, "Saved").dispatchEvent("dragstart", { dataTransfer: transfer });
-  await column("Closed").dispatchEvent("drop", { dataTransfer: transfer });
+  // Closing asks why in a Dialog: Cancel leaves the card, Close Application moves it.
+  await card(2, "Saved").getByRole("button", { name: /^Actions for Dev, / }).click();
+  await page.getByRole("menuitem", { name: "Closed" }).click();
+  await page.getByRole("button", { name: "Cancel" }).click();
   await expect(card(2, "Saved")).toBeVisible();
-  await page.getByLabel(`Why did Dev at ${names[2]} close?`).selectOption("WITHDREW");
+  await card(2, "Saved").getByRole("button", { name: /^Actions for Dev, / }).click();
+  await page.getByRole("menuitem", { name: "Closed" }).click();
+  await page.getByLabel(`Why did Dev, ${names[2]} close?`).selectOption("WITHDREW");
   await expectNoViolations(page);
   await page.getByRole("button", { name: "Close Application" }).click();
-  await expect(card(2, "Closed")).toBeVisible();
-  await expect(toast(2, "Closed")).toBeHidden({ timeout: 15000 });
+  await expect(column("Closed")).toContainText("Closed · 1");
+  await expect(page.getByText(/^Moved Dev, .* to Closed$/)).toBeHidden({ timeout: 15000 });
   await page.reload();
-  await expect(card(2, "Closed")).toBeVisible();
+  await column("Closed").getByRole("button").click();
+  await expect(card(2, "Closed")).toContainText("Withdrew");
 
   // Moved elsewhere meanwhile: that move wins, the card snaps to where it is and a message says so.
   const href = await card(0, "Applied").getByRole("link").getAttribute("href");
@@ -318,13 +317,48 @@ test("the Board moves a card by drag or menu, Undo sends nothing, and a move mad
   await other.getByRole("button", { name: "Interview", exact: true }).click();
   await expect(other.getByRole("button", { name: "Interview", exact: true })).toHaveAttribute("aria-current", "step");
   await other.close();
-  const again = await page.evaluateHandle(() => new DataTransfer());
-  await card(0, "Applied").dispatchEvent("dragstart", { dataTransfer: again });
-  await column("Screening").dispatchEvent("drop", { dataTransfer: again });
+  await card(0, "Applied").getByRole("button", { name: /^Actions for Dev, / }).click();
+  await page.getByRole("menuitem", { name: "Screening" }).click();
   await expect(card(0, "Screening")).toBeVisible();
   await expect(page.getByText(/was moved somewhere else/)).toBeVisible({ timeout: 15000 });
   await expect(card(0, "Interview")).toBeVisible();
   await expect(card(0, "Screening")).toHaveCount(0);
+});
+
+test("the Board searches, adds into a Stage from its column, and folds Closed", async ({ page }) => {
+  await signIn(page);
+  const stamp = Date.now();
+  await newApplication(page, `Kilo ${stamp}`, "Dev");
+  await newApplication(page, `Lima ${stamp}`, "Dev");
+  await page.goto("/career/applications?view=board");
+  const column = (stage: string) => page.getByRole("region", { name: new RegExp(`^${stage}`) });
+  await expect(column("Saved").getByRole("listitem").filter({ hasText: `Kilo ${stamp}` })).toBeVisible();
+
+  // Search narrows the cards and is kept in the address.
+  await page.getByLabel("Search company or role").fill(`Lima ${stamp}`);
+  await expect(column("Saved").getByRole("listitem").filter({ hasText: `Kilo ${stamp}` })).toHaveCount(0);
+  await expect(page).toHaveURL(/q=Lima/);
+  await page.reload();
+  await expect(page.getByLabel("Search company or role")).toHaveValue(`Lima ${stamp}`);
+  await page.getByLabel("Search company or role").fill("");
+
+  // + on a column adds an Application that starts in that Stage.
+  await page.getByRole("button", { name: "Add to Applied" }).click();
+  const dialog = page.getByRole("dialog", { name: "New Application" });
+  await dialog.getByLabel("Company").fill(`Mike ${stamp}`);
+  await dialog.getByLabel("Role").fill("Dev");
+  await dialog.getByLabel("Posting", { exact: true }).fill("We are hiring.");
+  await dialog.getByRole("button", { name: "Add Application" }).click();
+  await expect(page).toHaveURL(/\/career\/applications\/[0-9a-f-]+$/);
+  await page.goto("/career/applications?view=board");
+  await expect(column("Applied").getByRole("listitem").filter({ hasText: `Mike ${stamp}` })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add to Closed" })).toHaveCount(0);
+
+  // Closed starts folded and opens on a click.
+  await expect(column("Closed").getByRole("button", { name: /^Closed/ })).toBeVisible();
+  await column("Closed").getByRole("button", { name: /^Closed/ }).click();
+  await expect(column("Closed").getByRole("button", { name: "Hide" })).toBeVisible();
+  await expectNoViolations(page);
 });
 
 test("an Application sits in a Folder, takes a Tag shown on its row, and goes to the Trash and back", async ({ page }) => {
@@ -356,7 +390,7 @@ test("an Application sits in a Folder, takes a Tag shown on its row, and goes to
   await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: folderName }).click();
   await page.getByRole("main").getByRole("link", { name: title }).click();
   await expect(page.getByRole("heading", { name: title, level: 1 })).toBeVisible();
-  await page.goto("/career/applications");
+  await page.goto("/career/applications?view=list");
   await expect(page.getByRole("link", { name: new RegExp(title) })).toContainText(tagName);
 
   // Move to Trash from its page; the Trash lists it and Restore brings it back with its Folder.
@@ -371,7 +405,7 @@ test("an Application sits in a Folder, takes a Tag shown on its row, and goes to
   await expectNoViolations(page);
   await row.getByRole("button", { name: `Restore ${title}` }).click();
   await expect(page.getByText(`Restored "${title}"`)).toBeVisible();
-  await page.goto("/career/applications");
+  await page.goto("/career/applications?view=list");
   await expect(page.getByRole("link", { name: new RegExp(title) })).toBeVisible();
 
   // Tidy up: trash it for good, then the Folder and the Tag.

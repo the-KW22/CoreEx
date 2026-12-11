@@ -46,6 +46,13 @@ export async function createApplication(_previous: CreateState, formData: FormDa
     };
   }
   if (!result.data) return { error: result.error?.message ?? "Could not create the Application." };
+  // The Board's + on a column starts it in that Stage. If the move fails the Application still exists, in Saved.
+  const stage = field("stage") as Stage;
+  if (stage && stage !== "SAVED") {
+    await api
+      .POST("/api/applications/{id}/stage", { params: { path: { id: result.data.id } }, body: { stage, fromStage: "SAVED" } })
+      .catch(() => null);
+  }
   redirect(`/career/applications/${result.data.id}`);
 }
 

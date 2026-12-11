@@ -102,7 +102,7 @@ test.skip("writes form answers within a limit, drafts and tightens, reuses a lib
   await expect(apply.getByText("No saved answers match this question yet.")).toBeVisible();
 
   // Back on the first Application: link the Resume, then Mark as applied records what was sent.
-  await page.goto("/career/applications");
+  await page.goto("/career/applications?view=list");
   await page.getByRole("link", { name: new RegExp(`Engineer at ${company}`) }).click();
   await page.getByRole("tab", { name: "Details" }).click();
   await page.getByRole("combobox", { name: /^Resume/ }).selectOption({ label: company });

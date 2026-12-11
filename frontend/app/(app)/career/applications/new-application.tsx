@@ -2,9 +2,10 @@
 
 import { BriefcaseBusinessIcon } from "lucide-react";
 import Link from "next/link";
-import { useActionState, useState, useTransition } from "react";
+import { useActionState, useState, useTransition, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
+import { stageLabel, type Stage } from "@/lib/career/applications";
 import {
   Dialog,
   DialogContent,
@@ -21,7 +22,8 @@ const input = "h-9 w-full rounded-lg border border-border bg-surface px-3";
 
 // The Applications list's New Application button: give a link and let CoreEx read the page, or paste the posting
 // and say who the job is with. Reading a link only fills what is still empty, so typed text is never overwritten.
-export function NewApplication({ aiOn }: { aiOn: boolean }) {
+// `stage` starts it in that Stage instead of Saved (the Board's + on a column); `trigger` replaces the button.
+export function NewApplication({ aiOn, stage, trigger }: { aiOn: boolean; stage?: Stage; trigger?: ReactNode }) {
   const [state, action, pending] = useActionState(createApplication, undefined);
   const [link, setLink] = useState("");
   const [company, setCompany] = useState("");
@@ -113,19 +115,22 @@ export function NewApplication({ aiOn }: { aiOn: boolean }) {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button type="button" variant="outline">
-          <BriefcaseBusinessIcon aria-hidden />
-          New Application
-        </Button>
+        {trigger ?? (
+          <Button type="button" variant="outline">
+            <BriefcaseBusinessIcon aria-hidden />
+            New Application
+          </Button>
+        )}
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>New Application</DialogTitle>
           <DialogDescription>
-            Give a link and read the page, or paste the posting and say who the job is with. It starts in Saved.
+            Give a link and read the page, or paste the posting and say who the job is with. It starts in {stage ? stageLabel(stage) : "Saved"}.
           </DialogDescription>
         </DialogHeader>
         <form action={action} className="grid gap-3">
+          {stage && <input type="hidden" name="stage" value={stage} />}
           <div className="grid gap-1 text-sm font-medium">
             <label htmlFor="posting-link">Link to the posting</label>
             <div className="flex gap-2">
