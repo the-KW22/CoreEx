@@ -179,7 +179,7 @@ test("the Applications list is grouped by Stage with a Needs you filter, and the
   await expect(card).toContainText("Needs you now.");
   await expectNoViolations(page);
 
-  await page.goto("/career/applications");
+  await page.goto("/career/applications?view=list");
   const row = page.getByRole("link", { name: new RegExp(`Planner at ${company}`) });
   await expect(page.getByRole("heading", { name: "Saved", level: 2 })).toBeVisible();
   await expect(row).toContainText("Needs you: Apply");
@@ -195,7 +195,7 @@ test("the Applications list is grouped by Stage with a Needs you filter, and the
   await expect(page.getByRole("region", { name: "Next step" })).toContainText("Waiting");
   await page.goto("/career/applications?needs=1");
   await expect(page.getByRole("link", { name: new RegExp(`Planner at ${company}`) })).toHaveCount(0);
-  await page.goto("/career/applications");
+  await page.goto("/career/applications?view=list");
   await expect(page.getByRole("link", { name: new RegExp(`Planner at ${company}`) })).toContainText("Waiting");
 });
 
@@ -204,7 +204,7 @@ test("several Applications are selected with a range and moved, tagged and trash
   const stamp = Date.now();
   const names = [1, 2, 3].map((n) => `Golf${n} ${stamp}`);
   for (const company of names) await newApplication(page, company, "Dev");
-  await page.goto("/career/applications");
+  await page.goto("/career/applications?view=list");
   const box = (n: number) => page.getByRole("checkbox", { name: `Select Dev at ${names[n - 1]}` });
   const bar = page.getByRole("region", { name: "Bulk actions" });
 
@@ -390,7 +390,7 @@ test("an Application sits in a Folder, takes a Tag shown on its row, and goes to
   await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: folderName }).click();
   await page.getByRole("main").getByRole("link", { name: title }).click();
   await expect(page.getByRole("heading", { name: title, level: 1 })).toBeVisible();
-  await page.goto("/career/applications");
+  await page.goto("/career/applications?view=list");
   await expect(page.getByRole("link", { name: new RegExp(title) })).toContainText(tagName);
 
   // Move to Trash from its page; the Trash lists it and Restore brings it back with its Folder.
@@ -405,7 +405,7 @@ test("an Application sits in a Folder, takes a Tag shown on its row, and goes to
   await expectNoViolations(page);
   await row.getByRole("button", { name: `Restore ${title}` }).click();
   await expect(page.getByText(`Restored "${title}"`)).toBeVisible();
-  await page.goto("/career/applications");
+  await page.goto("/career/applications?view=list");
   await expect(page.getByRole("link", { name: new RegExp(title) })).toBeVisible();
 
   // Tidy up: trash it for good, then the Folder and the Tag.

@@ -185,10 +185,10 @@ for (const colorScheme of ["dark", "light"] as const) {
         await screen(page, failures, "cover letters", "/career/cover-letters", heading("Cover Letters"));
         await screen(page, failures, "knowledge", "/career/knowledge", heading("Knowledge"));
         await screen(page, failures, "applications needs you", "/career/applications?needs=1", heading("Applications"));
-        await screen(page, failures, "applications board", "/career/applications?view=board", heading("Applications"));
+        await screen(page, failures, "applications list", "/career/applications?view=list", heading("Applications"));
         await screen(page, failures, "applications calendar", "/career/applications?view=calendar", heading("Applications"));
         await screen(page, failures, "applications insights", "/career/applications?view=insights", heading("Applications"));
-        await screen(page, failures, "applications bulk bar", "/career/applications", async () => {
+        await screen(page, failures, "applications bulk bar", "/career/applications?view=list", async () => {
           await page.getByRole("checkbox", { name: /^Select / }).first().click();
           await expect(page.getByRole("region", { name: "Bulk actions" })).toBeVisible();
         });

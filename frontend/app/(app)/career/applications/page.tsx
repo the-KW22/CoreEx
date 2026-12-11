@@ -28,8 +28,8 @@ type View = "list" | "board" | "calendar" | "insights";
 async function Chrome({ view, needsYou, due }: { view: View; needsYou: boolean; due?: number }) {
   const api = await getApi();
   const ai = await api.GET("/api/ai/status").catch(() => null);
-  const board = view === "board";
-  const suffix = board ? "view=board" : "";
+  const list = view === "list";
+  const suffix = list ? "view=list" : "";
   const toggles = [
     ...(view === "calendar" || view === "insights"
       ? []
@@ -37,16 +37,16 @@ async function Chrome({ view, needsYou, due }: { view: View; needsYou: boolean; 
           {
             name: "Show",
             links: [
-              { label: "All", to: `${BASE}${board ? `?${suffix}` : ""}`, current: !needsYou },
-              { label: due === undefined ? "Needs you" : `Needs you · ${due}`, to: `${BASE}?needs=1${board ? `&${suffix}` : ""}`, current: needsYou },
+              { label: "All", to: `${BASE}${list ? `?${suffix}` : ""}`, current: !needsYou },
+              { label: due === undefined ? "Needs you" : `Needs you · ${due}`, to: `${BASE}?needs=1${list ? `&${suffix}` : ""}`, current: needsYou },
             ],
           },
         ]),
     {
       name: "View",
       links: [
-        { label: "List", to: `${BASE}${needsYou ? "?needs=1" : ""}`, current: view === "list" },
-        { label: "Board", to: `${BASE}?${needsYou ? "needs=1&" : ""}view=board`, current: board },
+        { label: "Board", to: `${BASE}${needsYou ? "?needs=1" : ""}`, current: view === "board" },
+        { label: "List", to: `${BASE}?${needsYou ? "needs=1&" : ""}view=list`, current: list },
         { label: "Calendar", to: `${BASE}?view=calendar`, current: view === "calendar" },
         { label: "Insights", to: `${BASE}?view=insights`, current: view === "insights" },
       ],
@@ -86,8 +86,8 @@ async function Chrome({ view, needsYou, due }: { view: View; needsYou: boolean; 
 // Next step, with a Needs you filter (?needs=1) that keeps only those due now. Bulk actions are a later ticket.
 export default async function ApplicationsPage({ searchParams }: PageProps<"/career/applications">) {
   const { page: raw, needs, view: rawView, month, week, from, to, q, tag } = await searchParams;
-  const view: View =
-    rawView === "board" || rawView === "calendar" || rawView === "insights" ? rawView : "list";
+  // The Board is the default view; an old ?view=board address still works.
+  const view: View = rawView === "list" || rawView === "calendar" || rawView === "insights" ? rawView : "board";
   if (view === "calendar") {
     return <CalendarPage month={typeof month === "string" ? month : undefined} week={typeof week === "string" ? week : undefined} />;
   }
@@ -117,7 +117,7 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/car
   // The API's clock, as Home does: a page render must not read the time itself.
   const now = Date.parse(result.response.headers.get("date") ?? "");
   const query = (more: string[] = []) => {
-    const all = [needsYou && "needs=1", board && "view=board", ...more].filter(Boolean);
+    const all = [needsYou && "needs=1", !board && "view=list", ...more].filter(Boolean);
     return all.length ? `?${all.join("&")}` : "";
   };
   const filter = query();
