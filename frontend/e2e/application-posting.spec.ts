@@ -276,15 +276,16 @@ test("Career opens from the rail with its panel and the Applications list, and N
   await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Career" })).toHaveAttribute("aria-current", "page");
   const panel = page.getByRole("navigation", { name: "Career" });
   await expect(panel.getByRole("link", { name: "Applications" })).toHaveAttribute("aria-current", "page");
-  // Today and Offers are hidden (#367), so the panel has three entries.
-  await expect(panel.getByRole("link")).toHaveCount(3);
+  // Today and Offers are hidden (#367): Applications, CV, Resumes, Cover Letters and Knowledge remain.
+  await expect(panel.getByRole("link")).toHaveCount(5);
   await expectNoViolations(page);
 
   // A new Application lands on its page, keeps the Career panel, and is listed when you go back.
   await newApplication(page, `List ${stamp}`, "Designer");
   await expect(page.getByRole("navigation", { name: "Career" })).toBeVisible();
   await page.getByRole("navigation", { name: "Career" }).getByRole("link", { name: "Applications" }).click();
-  await expect(page.getByRole("link", { name: new RegExp(`^Designer at List ${stamp}`) })).toBeVisible();
+  // The Board opens first, where a card shows the role and the company apart.
+  await expect(page.getByRole("listitem").filter({ hasText: `List ${stamp}` })).toBeVisible();
 
   // Other modules do not get the panel.
   await page.goto("/trash");
