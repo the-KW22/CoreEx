@@ -29,6 +29,8 @@ export type Card = {
   id: string;
   stage: Application["stage"];
   title: string;
+  // Names the card in toasts, menus and the close Dialog, where two cards may share a role.
+  label: string;
   company: string;
   location: string;
   tags: { id: string; name: string; colour?: TagColour | null }[];
@@ -44,6 +46,7 @@ export function toCard(a: Application, tags: Card["tags"], now: number): Card {
     id: a.id,
     stage: a.stage,
     title: cardTitle(a),
+    label: `${cardTitle(a)}, ${a.company}`,
     company: a.company,
     location: a.location,
     tags,

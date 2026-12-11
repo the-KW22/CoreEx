@@ -286,26 +286,26 @@ test("the Board moves a card by drag or menu, Undo sends nothing, and a move mad
   await expect(card(0, "Saved")).toBeVisible();
 
   // The keyboard moves a card with its menu; left alone, the write goes when the toast closes.
-  await card(0, "Saved").getByRole("button", { name: "Actions for Dev" }).press("Enter");
+  await card(0, "Saved").getByRole("button", { name: /^Actions for Dev, / }).press("Enter");
   await page.getByRole("menuitem", { name: "Applied" }).press("Enter");
   await expect(card(0, "Applied")).toBeVisible();
-  await expect(page.getByText("Moved Dev to Applied")).toBeHidden({ timeout: 15000 });
+  await expect(page.getByText(/^Moved Dev, .* to Applied$/)).toBeHidden({ timeout: 15000 });
   await page.reload();
   await expect(card(0, "Applied")).toBeVisible();
   await expect(card(0, "Applied")).toContainText("Waiting");
 
   // Closing asks why in a Dialog: Cancel leaves the card, Close Application moves it.
-  await card(2, "Saved").getByRole("button", { name: "Actions for Dev" }).click();
+  await card(2, "Saved").getByRole("button", { name: /^Actions for Dev, / }).click();
   await page.getByRole("menuitem", { name: "Closed" }).click();
   await page.getByRole("button", { name: "Cancel" }).click();
   await expect(card(2, "Saved")).toBeVisible();
-  await card(2, "Saved").getByRole("button", { name: "Actions for Dev" }).click();
+  await card(2, "Saved").getByRole("button", { name: /^Actions for Dev, / }).click();
   await page.getByRole("menuitem", { name: "Closed" }).click();
-  await page.getByLabel("Why did Dev close?").selectOption("WITHDREW");
+  await page.getByLabel(`Why did Dev, ${names[2]} close?`).selectOption("WITHDREW");
   await expectNoViolations(page);
   await page.getByRole("button", { name: "Close Application" }).click();
   await expect(column("Closed")).toContainText("Closed · 1");
-  await expect(page.getByText("Moved Dev to Closed")).toBeHidden({ timeout: 15000 });
+  await expect(page.getByText(/^Moved Dev, .* to Closed$/)).toBeHidden({ timeout: 15000 });
   await page.reload();
   await column("Closed").getByRole("button").click();
   await expect(card(2, "Closed")).toContainText("Withdrew");
@@ -317,7 +317,7 @@ test("the Board moves a card by drag or menu, Undo sends nothing, and a move mad
   await other.getByRole("button", { name: "Interview", exact: true }).click();
   await expect(other.getByRole("button", { name: "Interview", exact: true })).toHaveAttribute("aria-current", "step");
   await other.close();
-  await card(0, "Applied").getByRole("button", { name: "Actions for Dev" }).click();
+  await card(0, "Applied").getByRole("button", { name: /^Actions for Dev, / }).click();
   await page.getByRole("menuitem", { name: "Screening" }).click();
   await expect(card(0, "Screening")).toBeVisible();
   await expect(page.getByText(/was moved somewhere else/)).toBeVisible({ timeout: 15000 });

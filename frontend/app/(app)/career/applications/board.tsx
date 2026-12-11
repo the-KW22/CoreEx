@@ -115,7 +115,7 @@ export function Board({
   const drop = (e: DragEndEvent) => {
     setDragging(null);
     const row = rows.find((r) => r.id === e.active.id);
-    if (row && e.over) request(row.id, row.title, e.over.id as Stage);
+    if (row && e.over) request(row.id, row.label, e.over.id as Stage);
   };
   const lifted = rows.find((r) => r.id === dragging);
 
@@ -223,7 +223,7 @@ export function Board({
               }
             >
               {cards.map((row) => (
-                <DraggableCard key={row.id} card={{ ...row, stage }} onMove={(to) => request(row.id, row.title, to)} />
+                <DraggableCard key={row.id} card={{ ...row, stage }} onMove={(to) => request(row.id, row.label, to)} />
               ))}
             </Column>
           );

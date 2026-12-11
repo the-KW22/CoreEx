@@ -83,7 +83,7 @@ function CardMenu({ card, onMove }: { card: Card; onMove: (to: Stage) => void })
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        aria-label={`Actions for ${card.title}`}
+        aria-label={`Actions for ${card.label}`}
         className="relative -m-1 rounded-md p-1 text-muted-foreground hover:bg-surface hover:text-foreground"
       >
         <MoreHorizontalIcon className="size-4" aria-hidden="true" />
