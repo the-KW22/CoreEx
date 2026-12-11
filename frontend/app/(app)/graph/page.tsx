@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 
 import { getApi } from "@/lib/api/server";
-import { graphIsNotFound } from "@/lib/graph";
+import { graphIsNotFound } from "@/lib/graph/graph";
 
 import { GraphView } from "./graph-view";
 

@@ -8,7 +8,7 @@ import { Alert } from "@/components/alert";
 import { Badge } from "@/components/badge";
 import { Button } from "@/components/ui/button";
 import type { components } from "@/lib/api/schema";
-import { formatDay } from "@/lib/applications";
+import { formatDay } from "@/lib/career/applications";
 
 import { ApplyPanel, MarkApplied } from "./apply";
 import { OutOfDate } from "./apply-question";

@@ -33,6 +33,7 @@ Because the cloud database holds real data, a migration is first exercised on lo
 | `STORAGE_URL` | `https://<project ref>.supabase.co/storage/v1` (needed for Assets, see "Storage for Assets") |
 | `STORAGE_SERVICE_KEY` | The project's **secret** key (Project Settings > API Keys). It can do anything in Storage, and it is also used to delete a removed User's Supabase sign-in (Admin > Users > Remove), so it lives only here, never in the frontend |
 | `STORAGE_BUCKET` | `assets` (the default) |
+| `PURGE_TOKEN` | A long random secret that lets the daily GitHub Actions run empty expired Trash (see below). Empty: that trigger does not exist |
 | `EMBED_URL` | `https://<project ref>.supabase.co/functions/v1/embed-8ba850b7e5aa` (needed for Semantic search, see "The embed Edge Function") |
 | `EMBED_SECRET` | A long random secret, the same value as the function's secret in Supabase |
 | `COREEX_AI_KEY_SECRET` | A long random secret (for example `openssl rand -base64 32`). It seals the keys Users save for their own AI (issue #203), so Users can bring their own key. Only the API holds it. Empty means Users cannot save keys. Changing it makes the saved keys unreadable, so they count as absent until Users save them again |

@@ -38,6 +38,12 @@ public class AiService {
 	/** One Shared-key client per model id, so the model is fixed for each instance. */
 	private final Map<String, AnthropicModel> shared = new ConcurrentHashMap<>();
 
+	private static final int MAX_AT_ONCE = 2;
+
+	// shortcut: counted in this process, so each API instance allows its own two, move it to the database when there are
+	// several instances.
+	private final Map<UUID, Integer> running = new ConcurrentHashMap<>();
+
 	AiService(AiProperties properties, AiBudget budget, AiSettings settings, UserAi userAi, Model model) {
 		this.properties = properties;
 		this.budget = budget;
@@ -72,6 +78,28 @@ public class AiService {
 	}
 
 	/**
+	 * Takes one of the User's two places for an AI action on the Shared key, or refuses with AI_BUSY: the budget is only
+	 * counted after a call, so this limits how far parallel calls can pass it. Run the result exactly once when the action
+	 * ends. An own key is never limited.
+	 */
+	public Runnable takeSlot(UUID ownerId) {
+		if (hasOwnKey(ownerId)) {
+			return () -> {
+			};
+		}
+		if (running.merge(ownerId, 1, Integer::sum) > MAX_AT_ONCE) {
+			release(ownerId);
+			throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "AI_BUSY",
+					"AI is already working on two things for you. Wait for one to finish, then try again.");
+		}
+		return () -> release(ownerId);
+	}
+
+	private void release(UUID ownerId) {
+		running.computeIfPresent(ownerId, (id, count) -> count == 1 ? null : count - 1);
+	}
+
+	/**
 	 * Counts one Chat call against the User's budget at their chosen model's prices. Call it after every call.
 	 * shortcut: the key is looked up again here, so a key removed while a turn runs makes that turn count; upgrade by carrying the route from the call to the count.
 	 * Each provider web search adds its price (AiProperties.webSearchMicroUsd) on the Shared key only.
@@ -96,6 +124,16 @@ public class AiService {
 	/** The answer's JSON text with the tokens the provider reported, for results that record their model use. */
 	public Model.Reply askWithUse(UUID ownerId, String system, String data, Map<String, Object> schema) {
 		requireOn(ownerId);
+		var release = takeSlot(ownerId);
+		try {
+			return askInSlot(ownerId, system, data, schema);
+		}
+		finally {
+			release.run();
+		}
+	}
+
+	private Model.Reply askInSlot(UUID ownerId, String system, String data, Map<String, Object> schema) {
 		requireRoom(ownerId);
 		var ownKey = ownKey(ownerId);
 		var price = settings.current().model();

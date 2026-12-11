@@ -176,8 +176,8 @@ public class ChatService {
 
 	/**
 	 * Claims the Chat, lets {@code store} add what starts the reply (the User's text, or an answer), and runs the reply on
-	 * the server, which streams its events to {@code out}. Refusals (AI off, budget spent, a reply already running) are
-	 * thrown before anything is streamed.
+	 * the server, which streams its events to {@code out}. Refusals (AI off, budget spent, a reply already running, too
+	 * many AI actions at once) are thrown before anything is streamed.
 	 */
 	private void start(User owner, UUID chatId, ToolAccess access, boolean web, ChatContext context, SseEmitter out,
 			Consumer<Instant> store) {
@@ -191,14 +191,22 @@ public class ChatService {
 		}
 		var reply = new ChatReply(chats, ai, tools, proposals, properties, clock, owner, chatId, access, web, context, sources,
 				assets, out);
+		Runnable slot = () -> {
+		};
 		try {
+			slot = ai.takeSlot(owner.id());
+			var taken = slot;
 			chats.failStreaming(chatId);
 			store.accept(now);
 			chats.touch(chatId, now);
 			running.put(chatId, reply);
-			replies.execute(() -> reply.run(() -> finish(chatId, reply, now)));
+			replies.execute(() -> reply.run(() -> {
+				taken.run();
+				finish(chatId, reply, now);
+			}));
 		}
 		catch (RuntimeException e) {
+			slot.run();
 			running.remove(chatId, reply);
 			chats.release(chatId, now);
 			throw e;

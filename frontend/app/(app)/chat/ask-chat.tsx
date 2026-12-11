@@ -4,7 +4,7 @@ import { MessageCircleIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { askChat } from "@/lib/chat-context";
+import { askChat } from "@/lib/chat/chat-context";
 
 // Opens the Chat panel with a message already written; the User still sends it. The text is held in memory only.
 export function AskChat({ text, children }: { text: string; children: React.ReactNode }) {

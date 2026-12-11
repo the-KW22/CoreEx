@@ -5,7 +5,7 @@ import { useId, useState, useTransition } from "react";
 import { Alert } from "@/components/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { components } from "@/lib/api/schema";
-import { formatLocal, interviewLabel } from "@/lib/applications";
+import { formatLocal, interviewLabel } from "@/lib/career/applications";
 import { mailtoLink } from "@/lib/career/mailto";
 
 import { OutOfDate } from "./apply-question";

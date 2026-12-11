@@ -3,7 +3,7 @@
 import { Undo2Icon } from "lucide-react";
 
 import { TagBadge } from "@/components/tag-badge";
-import { phase } from "@/lib/story";
+import { phase } from "@/lib/marketing/story";
 
 import { useReveal } from "./use-reveal";
 

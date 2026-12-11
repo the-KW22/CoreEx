@@ -1,4 +1,4 @@
-import { MCP_TOOLS } from "@/lib/mcp-tools";
+import { MCP_TOOLS } from "@/lib/mcp/mcp-tools";
 
 import { ToolsReference } from "../tools-reference";
 

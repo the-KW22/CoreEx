@@ -19,7 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import type { Folder } from "@/lib/folders";
 
-import { FolderSelect } from "./folder-select";
+import { FolderSelect } from "@/components/items/folder-select";
 import { createSubfolder, moveFolderTo, renameFolderTo, trashFolder } from "./actions";
 
 const icon = "pointer-coarse:size-11";

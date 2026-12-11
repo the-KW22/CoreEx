@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import type { components } from "@/lib/api/schema";
-import { addDays, entriesByDay, isDate, isMonth, mondayOf, monthWeeks, shiftMonth } from "@/lib/calendar";
+import { addDays, entriesByDay, isDate, isMonth, mondayOf, monthWeeks, shiftMonth } from "@/lib/career/calendar";
 import { cn } from "@/lib/utils";
 
 type Application = components["schemas"]["ApplicationResponse"];

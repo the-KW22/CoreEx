@@ -1,7 +1,7 @@
 import { FileTextIcon, ImageIcon, SparklesIcon } from "lucide-react";
 
 import { TagBadge } from "@/components/tag-badge";
-import { phase } from "@/lib/story";
+import { phase } from "@/lib/marketing/story";
 
 import { ConnectScene } from "./connect-scene";
 import type { RailId } from "./window";

@@ -16,12 +16,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { components } from "@/lib/api/schema";
-import { recordAction } from "@/lib/chat-context";
+import { recordAction } from "@/lib/chat/chat-context";
 import type { Folder } from "@/lib/folders";
 import { itemHref } from "@/lib/items";
 
-import { openUpload } from "../assets/uploads";
-import { FolderSelect } from "../folders/folder-select";
+import { openUpload } from "@/components/items/uploads";
+import { FolderSelect } from "@/components/items/folder-select";
 import { moveItemTo, restoreItem, tagItem, trashItem } from "./actions";
 
 export type Item = components["schemas"]["ItemResponse"];

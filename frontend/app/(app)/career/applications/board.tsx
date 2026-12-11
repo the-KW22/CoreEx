@@ -1,31 +1,65 @@
 "use client";
 
-import Link from "next/link";
+import {
+  DndContext,
+  DragOverlay,
+  MouseSensor,
+  TouchSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+  type DragStartEvent,
+} from "@dnd-kit/core";
+import { PlusIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { CLOSE_REASONS, STAGES, stageLabel, type CloseReason, type Stage } from "@/lib/applications";
-import { cn } from "@/lib/utils";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { CLOSE_REASONS, STAGES, stageLabel, type CloseReason, type Stage } from "@/lib/career/applications";
+import { matches, type Card } from "@/lib/career/board";
 
 import { moveOnBoard } from "./actions";
-import type { Group } from "./applications-list";
+import { CardPreview, DraggableCard } from "./board-card";
+import { Column } from "./board-column";
+import { NewApplication } from "./new-application";
 
 const UNDO_MS = 5000;
 
-// The Board: one column per Stage. A card is dragged to another column (or moved with its "Move to" menu), the card
+// The Board: one column per Stage. A card is dragged to another column (or moved with its ⋯ menu), the card
 // shows there at once, and the write is sent when the Undo toast closes. The write names the Stage the card was seen
 // in, so a move made elsewhere meanwhile wins and the card snaps back to where it now is.
 // shortcut: a move still inside its Undo window is lost if the tab closes, flush it on pagehide when that bites.
-export function Board({ groups }: { groups: Group[] }) {
-  const rows = groups.flatMap((g) => g.items.map((row) => ({ ...row, stage: g.stage })));
+export function Board({
+  cards: rows,
+  tags,
+  aiOn,
+  initial,
+}: {
+  cards: Card[];
+  tags: { id: string; name: string }[];
+  aiOn: boolean;
+  initial: { q: string; tag: string };
+}) {
+  const [search, setSearch] = useState(initial.q);
+  const [tagId, setTagId] = useState(initial.tag);
+  // Kept in the address so a reload or a shared link shows the same cards. The server ignores both.
+  const remember = (q: string, tag: string) => {
+    const url = new URL(window.location.href);
+    for (const [key, value] of [["q", q], ["tag", tag]]) {
+      if (value) url.searchParams.set(key, value);
+      else url.searchParams.delete(key);
+    }
+    window.history.replaceState(null, "", url);
+  };
   const server = Object.fromEntries(rows.map((r) => [r.id, r.stage])) as Record<string, Stage>;
   // Where the User put a card, until the server has it there (or refused).
   const [placed, setPlaced] = useState<Record<string, Stage>>({});
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const [closing, setClosing] = useState<{ id: string; title: string } | null>(null);
   const [reason, setReason] = useState<CloseReason>("NOT_SELECTED");
-  const [over, setOver] = useState<Stage | null>(null);
+  const [dragging, setDragging] = useState<string | null>(null);
+  const [closedOpen, setClosedOpen] = useState(false);
 
   const stageOf = (id: string) => placed[id] ?? server[id];
   const without = (all: Record<string, Stage>, id: string) => Object.fromEntries(Object.entries(all).filter(([key]) => key !== id));
@@ -73,12 +107,33 @@ export function Board({ groups }: { groups: Group[] }) {
     else place(id, title, to);
   }
 
+  // A mouse drags after a few pixels; a finger only after a short hold, so a swipe still scrolls the board.
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } }),
+  );
+  const drop = (e: DragEndEvent) => {
+    setDragging(null);
+    const row = rows.find((r) => r.id === e.active.id);
+    if (row && e.over) request(row.id, row.label, e.over.id as Stage);
+  };
+  const lifted = rows.find((r) => r.id === dragging);
+
   return (
-    <div className="grid gap-4">
-      {closing && (
-        <div role="group" aria-label={`Close ${closing.title}`} className="flex flex-wrap items-center gap-2">
-          <label className="flex items-center gap-2 text-sm">
-            Why did {closing.title} close?
+    <DndContext
+      sensors={sensors}
+      onDragStart={(e: DragStartEvent) => setDragging(String(e.active.id))}
+      onDragEnd={drop}
+      onDragCancel={() => setDragging(null)}
+    >
+      <Dialog open={closing !== null} onOpenChange={(open) => !open && setClosing(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Close Application</DialogTitle>
+            <DialogDescription>{closing?.title}</DialogDescription>
+          </DialogHeader>
+          <label className="grid gap-2 text-sm">
+            Why did {closing?.title} close?
             <select
               value={reason}
               onChange={(e) => setReason(e.target.value as CloseReason)}
@@ -91,89 +146,90 @@ export function Board({ groups }: { groups: Group[] }) {
               ))}
             </select>
           </label>
-          <Button
-            type="button"
-            size="sm"
-            onClick={() => {
-              place(closing.id, closing.title, "CLOSED", reason);
-              setClosing(null);
-            }}
-          >
-            Close Application
-          </Button>
-          <Button type="button" size="sm" variant="ghost" onClick={() => setClosing(null)}>
-            Cancel
-          </Button>
-        </div>
-      )}
-
-      <div className="grid auto-cols-[minmax(14rem,1fr)] grid-flow-col gap-3 overflow-x-auto pb-2">
-        {STAGES.map(({ stage, label }) => {
-          const cards = rows.filter((r) => stageOf(r.id) === stage);
-          return (
-            <section
-              key={stage}
-              aria-labelledby={`column-${stage}`}
-              onDragOver={(e) => {
-                e.preventDefault();
-                setOver(stage);
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={() => setClosing(null)}>
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              onClick={() => {
+                if (closing) place(closing.id, closing.title, "CLOSED", reason);
+                setClosing(null);
               }}
-              onDragLeave={() => setOver((now) => (now === stage ? null : now))}
-              onDrop={(e) => {
-                e.preventDefault();
-                setOver(null);
-                const row = rows.find((r) => r.id === e.dataTransfer.getData("text/plain"));
-                if (row) request(row.id, row.title, stage);
-              }}
-              className={cn(
-                "grid content-start gap-2 rounded-[10px] border border-border p-2",
-                over === stage && "bg-surface",
-              )}
             >
-              <h2 id={`column-${stage}`} className="px-1 text-sm font-medium text-muted-foreground">
-                {label} <span className="font-normal">({cards.length})</span>
-              </h2>
-              <ul className="grid min-h-16 content-start gap-2">
-                {cards.map((row) => (
-                  <li
-                    key={row.id}
-                    draggable
-                    onDragStart={(e) => {
-                      e.dataTransfer.setData("text/plain", row.id);
-                      e.dataTransfer.effectAllowed = "move";
-                    }}
-                    className="grid cursor-grab gap-2 rounded-[10px] border border-border bg-background px-3 py-2"
-                  >
-                    <Link href={`/career/applications/${row.id}`} draggable={false} className="grid min-w-0 gap-1">
-                      <span className="truncate font-medium" title={row.title}>
-                        {row.title}
-                      </span>
-                      <span className={cn("truncate text-sm text-muted-foreground", row.due && "font-medium text-foreground")}>
-                        {row.due ? `Needs you: ${row.next}` : row.next}
-                      </span>
-                    </Link>
-                    <select
-                      aria-label={`Move ${row.title} to`}
-                      value=""
-                      onChange={(e) => request(row.id, row.title, e.target.value as Stage)}
-                      className="h-8 rounded-lg border border-border bg-surface px-2 text-sm"
-                    >
-                      <option value="" disabled>
-                        Move to…
-                      </option>
-                      {STAGES.filter((s) => s.stage !== stage).map((s) => (
-                        <option key={s.stage} value={s.stage}>
-                          {s.label}
-                        </option>
-                      ))}
-                    </select>
-                  </li>
-                ))}
-              </ul>
-            </section>
+              Close Application
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <div className="mb-3 flex flex-wrap gap-2">
+        <input
+          type="search"
+          aria-label="Search company or role"
+          placeholder="Search company or role"
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            remember(e.target.value, tagId);
+          }}
+          className="h-9 min-w-48 flex-1 rounded-lg border border-border bg-surface px-3"
+        />
+        <select
+          aria-label="Filter by Tag"
+          value={tagId}
+          onChange={(e) => {
+            setTagId(e.target.value);
+            remember(search, e.target.value);
+          }}
+          className="h-9 rounded-lg border border-border bg-surface px-3"
+        >
+          <option value="">All Tags</option>
+          {tags.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.name}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="flex items-start gap-3 overflow-x-auto pb-2">
+        {STAGES.map(({ stage, label }) => {
+          const cards = rows.filter((r) => stageOf(r.id) === stage && matches(r, search, tagId));
+          const collapsed = stage === "CLOSED" && !closedOpen;
+          return (
+            <Column
+              key={stage}
+              stage={stage}
+              label={label}
+              count={cards.length}
+              collapsed={collapsed}
+              onToggle={stage === "CLOSED" ? () => setClosedOpen(!closedOpen) : undefined}
+              add={
+                stage === "CLOSED" ? undefined : (
+                  <NewApplication
+                    aiOn={aiOn}
+                    stage={stage}
+                    trigger={
+                      <button
+                        type="button"
+                        aria-label={`Add to ${label}`}
+                        className="rounded-md p-1 text-muted-foreground hover:bg-surface hover:text-foreground"
+                      >
+                        <PlusIcon className="size-4" aria-hidden="true" />
+                      </button>
+                    }
+                  />
+                )
+              }
+            >
+              {cards.map((row) => (
+                <DraggableCard key={row.id} card={{ ...row, stage }} onMove={(to) => request(row.id, row.label, to)} />
+              ))}
+            </Column>
           );
         })}
       </div>
-    </div>
+      <DragOverlay>{lifted && <CardPreview card={lifted} />}</DragOverlay>
+    </DndContext>
   );
 }

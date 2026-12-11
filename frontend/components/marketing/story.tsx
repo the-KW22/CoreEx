@@ -6,7 +6,7 @@ import { useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { STORY_STEPS, storyAt } from "@/lib/story";
+import { STORY_STEPS, storyAt } from "@/lib/marketing/story";
 
 import { SCENES } from "./scenes";
 import { usePinned } from "./use-pinned";

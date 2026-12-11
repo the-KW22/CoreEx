@@ -1,4 +1,4 @@
-import { formatDate } from "@/lib/applications";
+import { formatDate } from "@/lib/career/applications";
 import type { components } from "@/lib/api/schema";
 import { checkLabel, payPeriodLabel, type Terms } from "@/lib/career/offer-form";
 

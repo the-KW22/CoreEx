@@ -41,6 +41,16 @@ services:
         sync: false
       - key: EMBED_SECRET
         sync: false
+      # Claude for Career AI and Chat, and the secret that seals Users' own keys (docs/DEPLOY.md, "Backend on Render").
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: COREEX_AI_KEY_SECRET
+        sync: false
+      # Resume PDFs in Export (docs/DEPLOY.md, "Backend on Render").
+      - key: EXPORT_PDF_URL
+        sync: false
+      - key: EXPORT_PDF_SECRET
+        sync: false
       # The OpenAPI page is only for developers; not scanning for it shortens start-up.
       - key: SPRINGDOC_API_DOCS_ENABLED
         value: "false"

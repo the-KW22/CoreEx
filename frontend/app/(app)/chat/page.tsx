@@ -1,4 +1,4 @@
-import { newCareerSetup, readStart } from "@/lib/chat";
+import { newCareerSetup, readStart } from "@/lib/chat/chat";
 
 import { Conversation } from "./conversation";
 

@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { lineDiff } from "@/lib/line-diff";
 import { cn } from "@/lib/utils";
-import { type Proposal, keyAction, pendingBatch } from "@/lib/proposals";
+import { type Proposal, keyAction, pendingBatch } from "@/lib/chat/proposals";
 
 import { answerProposals } from "./actions";
 

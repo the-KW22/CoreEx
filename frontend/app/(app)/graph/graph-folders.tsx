@@ -9,7 +9,7 @@ import type { Folder } from "@/lib/folders";
 import { cn } from "@/lib/utils";
 
 import { FolderTree } from "../folders/folder-tree";
-import { ItemCount } from "../folders/item-count";
+import { ItemCount } from "@/components/items/item-count";
 import { itemLink, panelInput } from "../kb-panel";
 
 // Beside the canvas: All Items and the Folder tree, each opening its graph. Built like the Knowledge Base panel's Folders.

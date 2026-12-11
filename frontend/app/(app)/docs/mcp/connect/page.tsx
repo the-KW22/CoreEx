@@ -1,4 +1,4 @@
-import { mcpServerAddress, MCP_TOKEN_PLACEHOLDER } from "@/lib/mcp-server";
+import { mcpServerAddress, MCP_TOKEN_PLACEHOLDER } from "@/lib/mcp/mcp-server";
 
 import { ConnectTabs } from "./connect-tabs";
 

@@ -2,13 +2,13 @@ package com.coreex.career;
 
 import java.util.Arrays;
 
-final class AnswerLimits {
+public final class AnswerLimits {
 
-	enum Unit { WORDS, CHARS }
+	public enum Unit { WORDS, CHARS }
 
 	private AnswerLimits() {}
 
-	static int count(Unit unit, String text) {
+	public static int count(Unit unit, String text) {
 		if (text == null) return 0;
 		String trimmed = text.strip();
 		if (trimmed.isEmpty()) return 0;
@@ -19,7 +19,7 @@ final class AnswerLimits {
 		};
 	}
 
-	static boolean within(Unit unit, Integer limit, String text) {
+	public static boolean within(Unit unit, Integer limit, String text) {
 		if (unit == null || limit == null) return true;
 		return count(unit, text) <= limit;
 	}

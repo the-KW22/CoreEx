@@ -11,7 +11,7 @@ import { listHref, type ItemType } from "@/lib/items";
 import { pageInfo } from "@/lib/pages";
 import { parseCollapsed, parseView } from "@/lib/prefs";
 
-import { ItemCount } from "../folders/item-count";
+import { ItemCount } from "@/components/items/item-count";
 import { createNote } from "../notes/actions";
 import { PickButton } from "./item-menus";
 import { ItemsBrowser } from "./items-browser";

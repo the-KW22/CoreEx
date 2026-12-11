@@ -2,11 +2,11 @@ import { notFound } from "next/navigation";
 
 import { getApi } from "@/lib/api/server";
 
-import { FolderPicker } from "../../../items/folder-picker";
-import { TagEditor } from "../../../items/tag-editor";
-import { ItemBacklinks } from "../../../items/item-sections";
+import { FolderPicker } from "@/components/items/folder-picker";
+import { TagEditor } from "@/components/items/tag-editor";
+import { ItemBacklinks } from "@/components/items/item-sections";
 
-import { RecordOpen } from "../../../search/record-open";
+import { RecordOpen } from "@/components/items/record-open";
 import { ResumeEditor } from "./resume-editor";
 import { DocumentApplications } from "../../document-applications";
 

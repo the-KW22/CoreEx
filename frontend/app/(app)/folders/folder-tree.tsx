@@ -9,7 +9,7 @@ import type { Folder } from "@/lib/folders";
 import { ancestorIds, childrenByParent, viewingFolderId } from "@/lib/folders";
 import { cn } from "@/lib/utils";
 
-import { ItemCount } from "./item-count";
+import { ItemCount } from "@/components/items/item-count";
 
 const row = "flex min-h-8 items-center gap-2 rounded-lg px-2 text-sm pointer-coarse:min-h-11";
 

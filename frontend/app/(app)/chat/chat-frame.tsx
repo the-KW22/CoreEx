@@ -7,7 +7,7 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
-import { type ChatScope, scopeLabel, startHref } from "@/lib/chat";
+import { type ChatScope, scopeLabel, startHref } from "@/lib/chat/chat";
 import { cn } from "@/lib/utils";
 
 type Entry = { id: string; title: string; lastUsedAt: string; scope?: string };

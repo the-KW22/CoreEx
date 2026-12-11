@@ -16,6 +16,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.coreex.applications.posting.CanonicalUrl;
 import com.coreex.applications.Application.CloseReason;
 import com.coreex.applications.Application.EntryType;
 import com.coreex.applications.Application.InterviewKind;
@@ -29,12 +30,12 @@ public class ApplicationService {
 	private final ApplicationRepository applications;
 
 	private final Clock clock;
-	private final ApplicationLinkedDocuments linkedDocuments;
+	private final SentDocuments sentDocuments;
 
-	ApplicationService(ApplicationRepository applications, Clock clock, ApplicationLinkedDocuments linkedDocuments) {
+	ApplicationService(ApplicationRepository applications, Clock clock, SentDocuments sentDocuments) {
 		this.applications = applications;
 		this.clock = clock;
-		this.linkedDocuments = linkedDocuments;
+		this.sentDocuments = sentDocuments;
 	}
 
 	private LocalDate today() {
@@ -220,7 +221,7 @@ public class ApplicationService {
 		}
 		var moved = store(ownerId, id, from != null ? current.version() : seenVersion, stage, closeReason,
 				append(current.timeline(), "STAGE", stage, day(date), stage == Stage.CLOSED ? closeReason.name() : null, null));
-		if (stage == Stage.APPLIED && current.appliedOn() == null) linkedDocuments.snapshot(ownerId, id);
+		if (stage == Stage.APPLIED && current.appliedOn() == null) sentDocuments.snapshot(ownerId, id);
 		return moved;
 	}
 

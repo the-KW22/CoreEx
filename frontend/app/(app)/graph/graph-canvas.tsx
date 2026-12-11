@@ -1,17 +1,20 @@
 "use client";
 
-import { MaximizeIcon, MinimizeIcon, MinusIcon, PlusIcon, RotateCcwIcon, ScanIcon } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { centreOn, clampZoom, fit, isArrow, labelOpacity, linkMaps, nodeLabel, nodeRadius, pinchView, step, typeName, visibleLabels, where, type GraphEdge, type Point, type View } from "@/lib/graph";
-import { treeLabel, type CanvasNode } from "@/lib/graph-tree";
+import { centreOn, clampZoom, fit, isArrow, labelOpacity, linkMaps, nodeLabel, nodeRadius, pinchView, step, visibleLabels, where, type GraphEdge, type Point, type View } from "@/lib/graph/graph";
+import { treeLabel, type CanvasNode } from "@/lib/graph/graph-tree";
 import { itemHref } from "@/lib/items";
 import type { TagColour } from "@/lib/tag-colour";
 
+import { fade } from "./fade";
+import { GraphCard } from "./graph-card";
+import { GraphControls } from "./graph-controls";
+import { GraphLines } from "./graph-lines";
+import { NodeShape } from "./node-shape";
 import { useLayout } from "./use-layout";
 
 type Gesture =
@@ -25,13 +28,6 @@ const TAP_SLOP = 6;
 
 const PAN_MS = 300;
 
-// What animates when a node is hovered or focused: the dimming, and the Links turning Mint. The global reduced-motion
-// rule in globals.css makes these instant.
-const fade = "transition-[opacity,fill,stroke,stroke-opacity] duration-(--duration-base) ease-(--ease-out)";
-
-// Class strings are fixed up front: this runs for every node and Link on every frame.
-const LINK_ON = `stroke-link ${fade}`;
-const LINK_OFF = `stroke-muted-foreground ${fade}`;
 const NODE = `cursor-pointer outline-none ${fade}`;
 const SHAPE = {
   stub: `fill-background stroke-muted-foreground ${fade}`,
@@ -44,9 +40,6 @@ const SHAPE = {
 const LABEL = "pointer-events-none fill-foreground";
 
 const FOLDER_RADIUS = 11;
-// The shape only Folders have.
-const hexagon = (r: number) =>
-  [0, 1, 2, 3, 4, 5].map((i) => `${r * Math.cos((i * Math.PI) / 3)},${r * Math.sin((i * Math.PI) / 3)}`).join(" ");
 // The simulation gets these in Tree mode, where the positions come from the tree.
 const NO_NODES: CanvasNode[] = [];
 const NO_EDGES: GraphEdge[] = [];
@@ -146,12 +139,6 @@ export function GraphCanvas({
   const panelRef = useRef<HTMLDivElement>(null);
   const refitOnResize = useRef(false);
   const [full, setFull] = useState(false);
-  // shortcut: no fallback where an element cannot go full screen (iPhone Safari), add a fixed overlay if that matters.
-  const canFull = useSyncExternalStore(
-    () => () => {},
-    () => document.fullscreenEnabled,
-    () => false,
-  );
   useEffect(() => {
     const onChange = () => {
       refitOnResize.current = true;
@@ -384,48 +371,7 @@ export function GraphCanvas({
         </defs>
         {view && (
           <g transform={`translate(${view.x} ${view.y}) scale(${view.k})`}>
-            {similar?.map((e) => {
-              const a = pos.get(e.source);
-              const b = pos.get(e.target);
-              if (!a || !b) return null;
-              const on = active === e.source || active === e.target;
-              return (
-                <line
-                  key={`similar-${e.source}-${e.target}`}
-                  aria-hidden
-                  x1={a.x}
-                  y1={a.y}
-                  x2={b.x}
-                  y2={b.y}
-                  className={`pointer-events-none ${LINK_OFF}`}
-                  strokeWidth={0.8 / view.k}
-                  strokeDasharray={`${2 / view.k} ${5 / view.k}`}
-                  style={{ strokeOpacity: on ? 0.8 : lit ? 0.08 : 0.3 }}
-                />
-              );
-            })}
-            {edges.map((e) => {
-              const a = pos.get(e.source)!;
-              const b = pos.get(e.target)!;
-              const on = active !== null && (e.source === active || e.target === active);
-              const stub = byId.get(e.source)!.stub || byId.get(e.target)!.stub;
-              // End the line at the target's edge so its arrow stays visible.
-              const gap = (radius(byId.get(e.target)!) + 3) / (Math.hypot(b.x - a.x, b.y - a.y) || 1);
-              return (
-                <line
-                  key={`${e.source}-${e.target}`}
-                  x1={a.x}
-                  y1={a.y}
-                  x2={b.x - (b.x - a.x) * gap}
-                  y2={b.y - (b.y - a.y) * gap}
-                  className={on ? LINK_ON : LINK_OFF}
-                  strokeWidth={(on ? 1.6 : 0.8) / view.k}
-                  strokeDasharray={stub ? `${4 / view.k} ${4 / view.k}` : undefined}
-                  style={{ strokeOpacity: on ? 1 : lit || dimmed?.has(e.source) || dimmed?.has(e.target) ? 0.12 : 0.35 }}
-                  markerEnd={on ? `url(#${arrowId})` : undefined}
-                />
-              );
-            })}
+            <GraphLines edges={edges} similar={similar} pos={pos} byId={byId} radius={radius} active={active} lit={lit !== null} dimmed={dimmed} k={view.k} arrowId={arrowId} />
             {nodes.map((n) => {
               const p = pos.get(n.id)!;
               const r = radius(n);
@@ -464,15 +410,7 @@ export function GraphCanvas({
                   {/* A bigger target than a small dot, for a finger. */}
                   <circle r={12 / view.k} className="hidden fill-transparent pointer-coarse:block" />
                   {focused === n.id && <circle r={r + 5 / view.k} className="fill-none stroke-ring" strokeWidth={2 / view.k} />}
-                  {n.type === "FOLDER" ? (
-                    <polygon points={hexagon(r)} {...shapeProps} />
-                  ) : n.type === "NOTE" ? (
-                    <circle r={r} {...shapeProps} />
-                  ) : n.type === "APPLICATION" ? (
-                    <polygon points={`0,${-r} ${r},0 0,${r} ${-r},0`} {...shapeProps} />
-                  ) : (
-                    <rect x={-r} y={-r} width={2 * r} height={2 * r} rx={r / 3} {...shapeProps} />
-                  )}
+                  <NodeShape type={n.type} r={r} {...shapeProps} />
                   {n.type === "FOLDER" && n.collapsed && (
                     <text textAnchor="middle" dominantBaseline="central" aria-hidden className="pointer-events-none fill-background font-medium" fontSize={r * 0.85}>
                       {n.children}
@@ -499,29 +437,16 @@ export function GraphCanvas({
       </svg>
 
       {card && cardAt && view && (
-        <div
-          aria-hidden
-          className="pointer-events-none absolute grid w-max max-w-64 gap-0.5 rounded-[10px] border border-border bg-popover p-3 text-sm shadow-lg"
-          style={{ left: cardAt.x * view.k + view.x + 16, top: cardAt.y * view.k + view.y + 16 }}
-        >
-          <p className="font-medium">{card.title}</p>
-          {card.type === "FOLDER" ? (
-            <p className="text-muted-foreground">Folder · {card.children} inside</p>
-          ) : tree ? (
-            <p className="text-muted-foreground">
-              {typeName(card.type)} · {where(card)}
-            </p>
-          ) : (
-            <>
-              <p className="text-muted-foreground">
-                {typeName(card.type)} · {out.get(card.id)?.length ?? 0} Links ·{" "}
-                {into.get(card.id)?.length ?? 0} Backlinks
-              </p>
-              {(card.stub || colours) && <p className="text-muted-foreground">{where(card)}</p>}
-            </>
-          )}
-          {tagNames?.get(card.id)?.length ? <p className="text-muted-foreground">Tags: {tagNames.get(card.id)!.join(", ")}</p> : null}
-        </div>
+        <GraphCard
+          node={card}
+          left={cardAt.x * view.k + view.x + 16}
+          top={cardAt.y * view.k + view.y + 16}
+          tree={!!tree}
+          links={out.get(card.id)?.length ?? 0}
+          backlinks={into.get(card.id)?.length ?? 0}
+          coloured={!!colours}
+          tags={tagNames?.get(card.id)}
+        />
       )}
 
       {legend}
@@ -538,50 +463,13 @@ export function GraphCanvas({
         </Button>
       )}
 
-      <div className="absolute right-3 bottom-3 flex gap-1">
-        <Tip text="Zoom in">
-          <Button variant="outline" size="icon" aria-label="Zoom in" onClick={() => size && zoomAt({ x: size.w / 2, y: size.h / 2 }, 1.25)}>
-            <PlusIcon aria-hidden />
-          </Button>
-        </Tip>
-        <Tip text="Zoom out">
-          <Button variant="outline" size="icon" aria-label="Zoom out" onClick={() => size && zoomAt({ x: size.w / 2, y: size.h / 2 }, 0.8)}>
-            <MinusIcon aria-hidden />
-          </Button>
-        </Tip>
-        <Tip text="Fit the graph">
-          <Button variant="outline" size="icon" aria-label="Fit the graph" onClick={() => size && setView(fit(pos, size.w, size.h))}>
-            <ScanIcon aria-hidden />
-          </Button>
-        </Tip>
-        {canFull && (
-          <Tip text={full ? "Exit full screen" : "Full screen"}>
-            <Button
-              variant="outline"
-              size="icon"
-              aria-label={full ? "Exit full screen" : "Full screen"}
-              onClick={() => (full ? document.exitFullscreen() : panelRef.current?.requestFullscreen())}
-            >
-              {full ? <MinimizeIcon aria-hidden /> : <MaximizeIcon aria-hidden />}
-            </Button>
-          </Tip>
-        )}
-        {onReset && (
-          <Button variant="outline" onClick={reset}>
-            <RotateCcwIcon aria-hidden />
-            Reset layout
-          </Button>
-        )}
-      </div>
+      <GraphControls
+        full={full}
+        onZoom={(factor) => size && zoomAt({ x: size.w / 2, y: size.h / 2 }, factor)}
+        onFit={() => size && setView(fit(pos, size.w, size.h))}
+        onFull={() => (full ? document.exitFullscreen() : panelRef.current?.requestFullscreen())}
+        onReset={onReset && reset}
+      />
     </div>
-  );
-}
-
-function Tip({ text, children }: { text: string; children: React.ReactElement }) {
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>{children}</TooltipTrigger>
-      <TooltipContent>{text}</TooltipContent>
-    </Tooltip>
   );
 }
