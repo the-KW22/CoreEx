@@ -10,17 +10,19 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
+import { PlusIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { CLOSE_REASONS, STAGES, stageLabel, type CloseReason, type Stage } from "@/lib/career/applications";
-import type { Card } from "@/lib/career/board";
+import { matches, type Card } from "@/lib/career/board";
 
 import { moveOnBoard } from "./actions";
 import { CardPreview, DraggableCard } from "./board-card";
 import { Column } from "./board-column";
+import { NewApplication } from "./new-application";
 
 const UNDO_MS = 5000;
 
@@ -28,7 +30,28 @@ const UNDO_MS = 5000;
 // shows there at once, and the write is sent when the Undo toast closes. The write names the Stage the card was seen
 // in, so a move made elsewhere meanwhile wins and the card snaps back to where it now is.
 // shortcut: a move still inside its Undo window is lost if the tab closes, flush it on pagehide when that bites.
-export function Board({ cards: rows }: { cards: Card[] }) {
+export function Board({
+  cards: rows,
+  tags,
+  aiOn,
+  initial,
+}: {
+  cards: Card[];
+  tags: { id: string; name: string }[];
+  aiOn: boolean;
+  initial: { q: string; tag: string };
+}) {
+  const [search, setSearch] = useState(initial.q);
+  const [tagId, setTagId] = useState(initial.tag);
+  // Kept in the address so a reload or a shared link shows the same cards. The server ignores both.
+  const remember = (q: string, tag: string) => {
+    const url = new URL(window.location.href);
+    for (const [key, value] of [["q", q], ["tag", tag]]) {
+      if (value) url.searchParams.set(key, value);
+      else url.searchParams.delete(key);
+    }
+    window.history.replaceState(null, "", url);
+  };
   const server = Object.fromEntries(rows.map((r) => [r.id, r.stage])) as Record<string, Stage>;
   // Where the User put a card, until the server has it there (or refused).
   const [placed, setPlaced] = useState<Record<string, Stage>>({});
@@ -140,9 +163,38 @@ export function Board({ cards: rows }: { cards: Card[] }) {
         </DialogContent>
       </Dialog>
 
+      <div className="mb-3 flex flex-wrap gap-2">
+        <input
+          type="search"
+          aria-label="Search company or role"
+          placeholder="Search company or role"
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            remember(e.target.value, tagId);
+          }}
+          className="h-9 min-w-48 flex-1 rounded-lg border border-border bg-surface px-3"
+        />
+        <select
+          aria-label="Filter by Tag"
+          value={tagId}
+          onChange={(e) => {
+            setTagId(e.target.value);
+            remember(search, e.target.value);
+          }}
+          className="h-9 rounded-lg border border-border bg-surface px-3"
+        >
+          <option value="">All Tags</option>
+          {tags.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.name}
+            </option>
+          ))}
+        </select>
+      </div>
       <div className="flex items-start gap-3 overflow-x-auto pb-2">
         {STAGES.map(({ stage, label }) => {
-          const cards = rows.filter((r) => stageOf(r.id) === stage);
+          const cards = rows.filter((r) => stageOf(r.id) === stage && matches(r, search, tagId));
           const collapsed = stage === "CLOSED" && !closedOpen;
           return (
             <Column
@@ -152,6 +204,23 @@ export function Board({ cards: rows }: { cards: Card[] }) {
               count={cards.length}
               collapsed={collapsed}
               onToggle={stage === "CLOSED" ? () => setClosedOpen(!closedOpen) : undefined}
+              add={
+                stage === "CLOSED" ? undefined : (
+                  <NewApplication
+                    aiOn={aiOn}
+                    stage={stage}
+                    trigger={
+                      <button
+                        type="button"
+                        aria-label={`Add to ${label}`}
+                        className="rounded-md p-1 text-muted-foreground hover:bg-surface hover:text-foreground"
+                      >
+                        <PlusIcon className="size-4" aria-hidden="true" />
+                      </button>
+                    }
+                  />
+                )
+              }
             >
               {cards.map((row) => (
                 <DraggableCard key={row.id} card={{ ...row, stage }} onMove={(to) => request(row.id, row.title, to)} />

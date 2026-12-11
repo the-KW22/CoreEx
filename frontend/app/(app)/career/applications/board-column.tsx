@@ -15,6 +15,7 @@ export function Column({
   count,
   collapsed,
   onToggle,
+  add,
   children,
 }: {
   stage: Stage;
@@ -22,6 +23,7 @@ export function Column({
   count: number;
   collapsed: boolean;
   onToggle?: () => void;
+  add?: ReactNode;
   children: ReactNode;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: stage });
@@ -50,6 +52,7 @@ export function Column({
             <span aria-hidden="true" className="size-2 rounded-full" style={{ background: STAGE_DOT[stage] }} />
             {label}
             <span className="font-mono text-xs font-normal text-muted-foreground">{count}</span>
+            {add && <span className="ml-auto">{add}</span>}
             {onToggle && (
               <button
                 type="button"

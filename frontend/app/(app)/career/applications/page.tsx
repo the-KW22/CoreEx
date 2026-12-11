@@ -25,7 +25,7 @@ const BASE = "/career/applications";
 type View = "list" | "board" | "calendar" | "insights";
 
 // The title, New Application and the two toggles. Show (All, Needs you) only means something to the list and the board.
-async function Chrome({ view, needsYou }: { view: View; needsYou: boolean }) {
+async function Chrome({ view, needsYou, due }: { view: View; needsYou: boolean; due?: number }) {
   const api = await getApi();
   const ai = await api.GET("/api/ai/status").catch(() => null);
   const board = view === "board";
@@ -38,7 +38,7 @@ async function Chrome({ view, needsYou }: { view: View; needsYou: boolean }) {
             name: "Show",
             links: [
               { label: "All", to: `${BASE}${board ? `?${suffix}` : ""}`, current: !needsYou },
-              { label: "Needs you", to: `${BASE}?needs=1${board ? `&${suffix}` : ""}`, current: needsYou },
+              { label: due === undefined ? "Needs you" : `Needs you · ${due}`, to: `${BASE}?needs=1${board ? `&${suffix}` : ""}`, current: needsYou },
             ],
           },
         ]),
@@ -85,7 +85,7 @@ async function Chrome({ view, needsYou }: { view: View; needsYou: boolean }) {
 // The Applications screen (docs/DESIGN.md section 6.4a): the User's Applications grouped by Stage, each group sorted by
 // Next step, with a Needs you filter (?needs=1) that keeps only those due now. Bulk actions are a later ticket.
 export default async function ApplicationsPage({ searchParams }: PageProps<"/career/applications">) {
-  const { page: raw, needs, view: rawView, month, week, from, to } = await searchParams;
+  const { page: raw, needs, view: rawView, month, week, from, to, q, tag } = await searchParams;
   const view: View =
     rawView === "board" || rawView === "calendar" || rawView === "insights" ? rawView : "list";
   if (view === "calendar") {
@@ -99,9 +99,10 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/car
   const size = board ? BOARD_SIZE : PAGE_SIZE;
   const requested = pageInfo(0, raw, size).page;
   const api = await getApi();
-  const [result, tags] = await Promise.all([
+  const [result, tags, ai] = await Promise.all([
     api.GET("/api/applications", { params: { query: { page: requested, size, needsYou } } }).catch(() => null),
     api.GET("/api/tags").catch(() => null),
+    board ? api.GET("/api/ai/status").catch(() => null) : null,
   ]);
 
   if (!result) {
@@ -140,7 +141,7 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/car
 
   return (
     <div className={cn("mx-auto grid gap-8", board ? "max-w-none" : "max-w-5xl")}>
-      <Chrome view={view} needsYou={needsYou} />
+      <Chrome view={view} needsYou={needsYou} due={board ? cards.filter((c) => c.due).length : undefined} />
 
       {total === 0 && !needsYou ? (
         <p className="text-muted-foreground">No Applications yet. Add the first job you are interested in.</p>
@@ -149,7 +150,12 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/car
       ) : items.length === 0 ? (
         <PageGone first={`${BASE}${filter}`} />
       ) : board ? (
-        <Board cards={cards} />
+        <Board
+          cards={cards}
+          tags={(tags?.data?.items ?? []).map((t) => ({ id: t.id, name: t.name }))}
+          aiOn={ai?.data?.available ?? false}
+          initial={{ q: typeof q === "string" ? q : "", tag: typeof tag === "string" ? tag : "" }}
+        />
       ) : (
         <ApplicationsList groups={groups} tags={(tags?.data?.items ?? []).map((t) => ({ id: t.id, name: t.name }))} />
       )}

@@ -36,6 +36,7 @@ export type Card = {
   badge: ReturnType<typeof badgeFor>;
   closeReason: Application["closeReason"];
   next: string;
+  due: boolean;
 };
 
 export function toCard(a: Application, tags: Card["tags"], now: number): Card {
@@ -50,6 +51,7 @@ export function toCard(a: Application, tags: Card["tags"], now: number): Card {
     badge: badgeFor(a.nextStep),
     closeReason: a.closeReason,
     next: a.nextStep.label,
+    due: a.nextStep.due,
   };
 }
 

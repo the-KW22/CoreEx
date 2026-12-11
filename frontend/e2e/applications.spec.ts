@@ -325,6 +325,42 @@ test("the Board moves a card by drag or menu, Undo sends nothing, and a move mad
   await expect(card(0, "Screening")).toHaveCount(0);
 });
 
+test("the Board searches, adds into a Stage from its column, and folds Closed", async ({ page }) => {
+  await signIn(page);
+  const stamp = Date.now();
+  await newApplication(page, `Kilo ${stamp}`, "Dev");
+  await newApplication(page, `Lima ${stamp}`, "Dev");
+  await page.goto("/career/applications?view=board");
+  const column = (stage: string) => page.getByRole("region", { name: new RegExp(`^${stage}`) });
+  await expect(column("Saved").getByRole("listitem").filter({ hasText: `Kilo ${stamp}` })).toBeVisible();
+
+  // Search narrows the cards and is kept in the address.
+  await page.getByLabel("Search company or role").fill(`Lima ${stamp}`);
+  await expect(column("Saved").getByRole("listitem").filter({ hasText: `Kilo ${stamp}` })).toHaveCount(0);
+  await expect(page).toHaveURL(/q=Lima/);
+  await page.reload();
+  await expect(page.getByLabel("Search company or role")).toHaveValue(`Lima ${stamp}`);
+  await page.getByLabel("Search company or role").fill("");
+
+  // + on a column adds an Application that starts in that Stage.
+  await page.getByRole("button", { name: "Add to Applied" }).click();
+  const dialog = page.getByRole("dialog", { name: "New Application" });
+  await dialog.getByLabel("Company").fill(`Mike ${stamp}`);
+  await dialog.getByLabel("Role").fill("Dev");
+  await dialog.getByLabel("Posting", { exact: true }).fill("We are hiring.");
+  await dialog.getByRole("button", { name: "Add Application" }).click();
+  await expect(page).toHaveURL(/\/career\/applications\/[0-9a-f-]+$/);
+  await page.goto("/career/applications?view=board");
+  await expect(column("Applied").getByRole("listitem").filter({ hasText: `Mike ${stamp}` })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add to Closed" })).toHaveCount(0);
+
+  // Closed starts folded and opens on a click.
+  await expect(column("Closed").getByRole("button", { name: /^Closed/ })).toBeVisible();
+  await column("Closed").getByRole("button", { name: /^Closed/ }).click();
+  await expect(column("Closed").getByRole("button", { name: "Hide" })).toBeVisible();
+  await expectNoViolations(page);
+});
+
 test("an Application sits in a Folder, takes a Tag shown on its row, and goes to the Trash and back", async ({ page }) => {
   test.slow();
   await signIn(page);
